@@ -1,0 +1,23 @@
+---
+import { SPONSORS } from '@/features/home/constants/sponsors';
+---
+
+<div class='flex flex-wrap items-center justify-center md:justify-end gap-x-4 gap-y-2'>
+  <span class='text-xs uppercase tracking-widest text-zinc-500'>Con el apoyo de</span>
+  <div class='flex gap-4'>
+    {
+      SPONSORS.map((s) => (
+        <a
+          href={s.href}
+          target='_blank'
+          rel='noopener noreferrer'
+          onclick={`gtag('event', 'sponsor_click', { sponsor: '${s.name}', type: 'strip' })`}
+          class='inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-500 hover:text-zinc-200 transition-colors duration-200'
+        >
+          <img src={s.logo} alt='' class='h-4 w-auto' />
+          <span>{s.name}</span>
+        </a>
+      ))
+    }
+  </div>
+</div>

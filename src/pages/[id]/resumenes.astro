@@ -69,7 +69,6 @@ const tabSuffix = homeQuery ? `?home=${encodeURIComponent(homeQuery)}` : '';
         </div>
       </ContainerLink>
     </Breadcrumb>
-    <ResourcesSummary lines={page.summary} />
     <ResourcesView
       client:load
       type='Resumenes'
@@ -77,5 +76,6 @@ const tabSuffix = homeQuery ? `?home=${encodeURIComponent(homeQuery)}` : '';
       initialData={page.initialData}
       initialError={page.initialError}
     />
+    <ResourcesSummary lines={page.summary} />
   </ContainerSection>
 </Layout>
