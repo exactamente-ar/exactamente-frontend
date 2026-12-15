@@ -1,5 +1,6 @@
 import type { Subject } from './subjects';
 import type { FilterOption } from '@/shared/types/filter';
+import type { YearOption } from '@/features/home/utils/careerYears';
 
 export type { FilterOption };
 
@@ -28,6 +29,8 @@ export type FilterOptions = {
   faculties: FilterOption[];
   careers: FilterOption[];
   plans: FilterOption[];
+  /** Años de cursada de la carrera elegida, con "Todos" primero. */
+  years: YearOption[];
   loadingUniversities: boolean;
   loadingFaculties: boolean;
   loadingCareers: boolean;

@@ -6,6 +6,7 @@ import { useFilterState, buildFilterSearchParams } from '@/features/home/hooks/u
 import { useFilterOptions } from '@/features/home/hooks/useFilterOptions';
 import { useResolvedDefaultScope } from '@/features/home/hooks/useResolvedDefaultScope';
 import { useSubjects } from '@/features/home/hooks/useSubjects';
+import { useYearFilter } from '@/features/home/hooks/useYearFilter';
 import { writeStoredFaculty } from '@/features/home/utils/storedFaculty';
 import type { FilterOptions } from '@/features/home/types/filter';
 import { DEFAULT_PLAN_YEAR } from '@/features/home/constants/filter';
@@ -34,6 +35,10 @@ function SubjectsView() {
     scopeReady,
   );
 
+  const { commitFilter } = filterState;
+  const resetYear = useCallback(() => commitFilter('year', 0), [commitFilter]);
+  const yearOptions = useYearFilter({ facultyId, careerId, planId, year }, scopeReady, resetYear);
+
   useEffect(() => {
     if (planOptions.length === 1 && filterState.applied.planId !== planOptions[0].id) {
       filterState.commitFilter('planId', planOptions[0].id);
@@ -49,7 +54,6 @@ function SubjectsView() {
 
   // Solo se persiste la facultad que el usuario elige a mano (no la de arranque),
   // así el que nunca cambió de facultad conserva su carrera por defecto al volver.
-  const { commitFilter } = filterState;
   const handleFacultyChange = useCallback(
     (id: string) => {
       commitFilter('facultyId', id);
@@ -69,6 +73,7 @@ function SubjectsView() {
       faculties: facultyOptions,
       careers: careerOptions,
       plans: planOptions,
+      years: yearOptions,
       loadingUniversities,
       loadingFaculties,
       loadingCareers,
@@ -79,6 +84,7 @@ function SubjectsView() {
       facultyOptions,
       careerOptions,
       planOptions,
+      yearOptions,
       loadingUniversities,
       loadingFaculties,
       loadingCareers,
