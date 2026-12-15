@@ -1,0 +1,17 @@
+# Changelog
+
+## [1.1.0](https://github.com/exactamente-ar/exactamente-frontend/compare/v1.0.0...v1.1.0) (2026-12-15)
+
+
+### Features
+
+* **analytics:** eventos de descarga, vista previa y subida ([b06e4fc](https://github.com/exactamente-ar/exactamente-frontend/commit/b06e4fce49d36b9407b19c85e26faf20ffe5a059)), closes [#115](https://github.com/exactamente-ar/exactamente-frontend/issues/115)
+* colaborar button in header and sponsors strip on home ([fa51e86](https://github.com/exactamente-ar/exactamente-frontend/commit/fa51e8669d406ace966c6ca5247abc763c4d6b58))
+* **header:** show colaborar as an outlined button next to upload ([fcf5866](https://github.com/exactamente-ar/exactamente-frontend/commit/fcf586638696113df95fc986a4c593573a3ae4da))
+* **home:** show sponsors strip next to the subjects heading ([7f49819](https://github.com/exactamente-ar/exactamente-frontend/commit/7f49819f8f44736b2a084d28992e24983fc1228a))
+* **seo:** índice de materias y sitemap dinámico ([0283b21](https://github.com/exactamente-ar/exactamente-frontend/commit/0283b2113a820788f47f4883ba2a37cee0226809))
+* **seo:** índice de materias y sitemap dinámico ([d9758c7](https://github.com/exactamente-ar/exactamente-frontend/commit/d9758c7d11481081b5416429c6ddffa9e8aa94d6)), closes [#118](https://github.com/exactamente-ar/exactamente-frontend/issues/118)
+* **seo:** recursos renderizados en el servidor con JSON-LD y canonical ([eaa8fc6](https://github.com/exactamente-ar/exactamente-frontend/commit/eaa8fc6a1e2953879aa55f70db79e4dfd71b4fe4))
+* **seo:** recursos renderizados en el servidor con JSON-LD y canonical ([0b1e571](https://github.com/exactamente-ar/exactamente-frontend/commit/0b1e571004e3e95a308531be4d45cb81a8faed66)), closes [#117](https://github.com/exactamente-ar/exactamente-frontend/issues/117)
+* **seo:** títulos y descripciones por página ([f8d29dd](https://github.com/exactamente-ar/exactamente-frontend/commit/f8d29dd2980ef8626204f6436ac8a4c4bfe385c5)), closes [#115](https://github.com/exactamente-ar/exactamente-frontend/issues/115)
+* títulos por página y eventos de GA para recursos ([3a2512b](https://github.com/exactamente-ar/exactamente-frontend/commit/3a2512b44ccfb8ec27ed928b23de284b16000304))
