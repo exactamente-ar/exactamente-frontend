@@ -84,7 +84,7 @@ function FacultyChip() {
       {homeFaculty ? (
         <button
           type='button'
-          onClick={openFacultyChange}
+          onClick={(event) => openFacultyChange(event.currentTarget)}
           aria-label={`Facultad actual: ${faculty.name}. Cambiar de facultad`}
           className={className}
         >
