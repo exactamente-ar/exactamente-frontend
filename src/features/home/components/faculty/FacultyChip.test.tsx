@@ -1,0 +1,90 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+vi.mock('@/shared/services/api', () => ({
+  getFaculties: vi.fn(),
+}));
+
+import { getFaculties, type Faculty } from '@/shared/services/api';
+import { OPEN_FACULTY_CHANGE_EVENT } from '@/features/home/utils/facultyDialogEvents';
+import { publishCurrentFaculty } from '@/features/home/utils/currentFaculty';
+import { STORED_FACULTY_KEY } from '@/features/home/utils/storedFaculty';
+import FacultyChip from './FacultyChip';
+
+const exactas: Faculty = {
+  id: 'f1',
+  name: 'Facultad de Ciencias Exactas',
+  shortName: 'Exactas',
+  imageUrl: 'https://files.test/exactas.webp',
+  description: null,
+};
+const ingenieria: Faculty = {
+  id: 'f2',
+  name: 'Facultad de Ingeniería',
+  shortName: 'Ingeniería',
+  imageUrl: null,
+  description: null,
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.clearAllMocks();
+  vi.mocked(getFaculties).mockResolvedValue({ data: [exactas, ingenieria], error: null });
+});
+
+afterEach(() => {
+  act(() => publishCurrentFaculty(null));
+});
+
+describe('FacultyChip', () => {
+  it('on the home, opens the change-faculty dialog for the faculty the home shows', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    window.addEventListener(OPEN_FACULTY_CHANGE_EVENT, onOpen);
+    publishCurrentFaculty(exactas);
+    render(<FacultyChip />);
+
+    const chip = screen.getByRole('button', {
+      name: 'Facultad actual: Facultad de Ciencias Exactas. Cambiar de facultad',
+    });
+    expect(chip).toHaveTextContent('Exactas');
+    await user.click(chip);
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    window.removeEventListener(OPEN_FACULTY_CHANGE_EVENT, onOpen);
+  });
+
+  it('follows the home when the faculty changes, without a reload', () => {
+    publishCurrentFaculty(exactas);
+    render(<FacultyChip />);
+
+    act(() => publishCurrentFaculty(ingenieria));
+
+    expect(
+      screen.getByRole('button', { name: /Facultad actual: Facultad de Ingeniería/ }),
+    ).toHaveTextContent('Ingeniería');
+  });
+
+  it('outside the home, shows the stored faculty as a link to the home', async () => {
+    localStorage.setItem(
+      STORED_FACULTY_KEY,
+      JSON.stringify({ universityId: 'u1', facultyId: 'f2' }),
+    );
+    render(<FacultyChip />);
+
+    const link = await screen.findByRole('link', {
+      name: 'Facultad actual: Facultad de Ingeniería. Ir al inicio para cambiarla',
+    });
+    expect(link).toHaveAttribute('href', '/');
+    expect(link).toHaveTextContent('Ingeniería');
+    expect(getFaculties).toHaveBeenCalledWith({ universityId: 'u1' });
+  });
+
+  it('renders nothing when no faculty is known', () => {
+    const { container } = render(<FacultyChip />);
+
+    expect(container).toBeEmptyDOMElement();
+    expect(getFaculties).not.toHaveBeenCalled();
+  });
+});

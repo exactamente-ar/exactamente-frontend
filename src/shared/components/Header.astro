@@ -1,6 +1,7 @@
 ---
 import ContainerLink from './ContainerLink.astro';
 import UserMenu from '@/features/auth/components/UserMenu';
+import FacultyChip from '@/features/home/components/faculty/FacultyChip';
 ---
 
 <header
@@ -9,8 +10,8 @@ import UserMenu from '@/features/auth/components/UserMenu';
 >
   <div class='relative w-full pl-3 sm:pl-4 pr-1 sm:pr-2'>
     <div class='flex h-16 items-center justify-between'>
-      <div class='md:flex md:items-center md:gap-12'>
-        <a class='flex items-center gap-2 text-white' href='/#hero'>
+      <div class='flex min-w-0 items-center gap-2.5 sm:gap-3.5'>
+        <a class='flex flex-none items-center gap-2 text-white' href='/#hero'>
           <span class='sr-only'>Home</span>
           <svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 16 16'
             ><path
@@ -20,9 +21,10 @@ import UserMenu from '@/features/auth/components/UserMenu';
           >
           <span class='font-bold'>Exactamente</span>
         </a>
+        <FacultyChip client:load />
       </div>
 
-      <div class='hidden sm:flex absolute left-1/2 -translate-x-1/2 items-center gap-1'>
+      <div class='hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-1'>
         <a
           class='flex justify-center items-center p-2 duration-200 hover:opacity-100 opacity-40 text-white'
           href='https://www.instagram.com/exactamente.ar/'
@@ -67,7 +69,7 @@ import UserMenu from '@/features/auth/components/UserMenu';
       <div class='flex items-center gap-2'>
         <ContainerLink
           url='/colaborar'
-          class='hidden sm:flex items-center gap-2 border border-white text-white font-bold hover:bg-white/10'
+          class='hidden md:flex items-center gap-2 border border-white text-white font-bold hover:bg-white/10'
         >
           Colaborar
           <svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'
@@ -89,7 +91,7 @@ import UserMenu from '@/features/auth/components/UserMenu';
           <UserMenu client:load />
         </div>
 
-        <div class='block md:hidden'>
+        <div class='block lg:hidden'>
           <button
             class='mobile-menu-button rounded-xl bg-zinc-800 hover:bg-zinc-700 p-3 text-zinc-300 hover:text-white transition-all duration-200 border border-zinc-700'
             aria-label='Abrir menú'
@@ -125,7 +127,7 @@ import UserMenu from '@/features/auth/components/UserMenu';
 
 <!-- Menú celular -->
 <div
-  class='mobile-menu rounded-2xl bg-zinc-950/80 fixed top-[85px] left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-6xl 2xl:max-w-8xl backdrop-blur-2xl border border-zinc-800 shadow-2xl -translate-y-4 opacity-0 pointer-events-none transition-all duration-300 ease-in-out md:hidden z-50'
+  class='mobile-menu rounded-2xl bg-zinc-950/80 fixed top-[85px] left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-6xl 2xl:max-w-8xl backdrop-blur-2xl border border-zinc-800 shadow-2xl -translate-y-4 opacity-0 pointer-events-none transition-all duration-300 ease-in-out lg:hidden z-50'
 >
   <div class='flex flex-col justify-between h-full px-4 pt-10 pb-6'>
     <!-- Social links -->
@@ -199,7 +201,7 @@ import UserMenu from '@/features/auth/components/UserMenu';
 
 <!-- Overlay para cerrar el menú al hacer clic fuera -->
 <div
-  class='mobile-overlay fixed inset-0 bg-black/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 z-40 md:hidden'
+  class='mobile-overlay fixed inset-0 bg-black/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 z-40 lg:hidden'
 >
   <div class='px-4 py-20 flex flex-col space-y-2'></div>
 </div>
