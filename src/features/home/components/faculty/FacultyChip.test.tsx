@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('@/shared/services/api', () => ({
@@ -71,6 +71,16 @@ describe('FacultyChip', () => {
       screen.getByRole('button', { name: /Facultad actual: Facultad de Ingeniería/ }),
     ).toHaveTextContent('Ingeniería');
     // No logo: placeholder icon, even though the faculty has a background photo.
+    expect(screen.getByRole('button').querySelector('img')).toBeNull();
+    expect(screen.getByTestId('faculty-chip-placeholder')).toBeInTheDocument();
+  });
+
+  it('falls back to the placeholder when the logo fails to load', () => {
+    publishCurrentFaculty(exactas);
+    render(<FacultyChip />);
+
+    fireEvent.error(screen.getByRole('button').querySelector('img')!);
+
     expect(screen.getByRole('button').querySelector('img')).toBeNull();
     expect(screen.getByTestId('faculty-chip-placeholder')).toBeInTheDocument();
   });
