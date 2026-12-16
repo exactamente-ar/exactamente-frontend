@@ -60,70 +60,80 @@ describe('FacultyHero', () => {
     await screen.findByRole('button', { name: /Trámites/ });
   });
 
-  it('shows each link section collapsed, with its name and link count', async () => {
+  it('shows one menu trigger per section with just its name', async () => {
     render(<FacultyHero faculty={exactas} loading={false} />);
 
     const linksRegion = await screen.findByRole('region', { name: 'Links de la facultad' });
-    const tramites = within(linksRegion).getByRole('button', { name: 'Trámites (2 links)' });
-    const comunidad = within(linksRegion).getByRole('button', { name: 'Comunidad (1 link)' });
+    const tramites = within(linksRegion).getByRole('button', { name: 'Trámites' });
+    const comunidad = within(linksRegion).getByRole('button', { name: 'Comunidad' });
 
-    expect(tramites).toHaveTextContent('Trámites· 2');
+    expect(tramites).toHaveTextContent(/^Trámites$/);
+    expect(comunidad).toHaveTextContent(/^Comunidad$/);
+    expect(tramites).toHaveAttribute('aria-haspopup', 'menu');
     expect(tramites).toHaveAttribute('aria-expanded', 'false');
-    expect(comunidad).toHaveAttribute('aria-expanded', 'false');
     expect(within(linksRegion).queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('expands and collapses a section, and several can be open at once', async () => {
+  it('opens the section links as menu items that are real links to a new tab', async () => {
     const user = userEvent.setup();
     render(<FacultyHero faculty={exactas} loading={false} />);
+    const linksRegion = await screen.findByRole('region', { name: 'Links de la facultad' });
 
-    const tramites = await screen.findByRole('button', { name: /Trámites/ });
-    const comunidad = screen.getByRole('button', { name: /Comunidad/ });
-    const linksRegion = screen.getByRole('region', { name: 'Links de la facultad' });
-    const panel = document.getElementById(tramites.getAttribute('aria-controls') ?? '');
-    expect(panel).not.toBeNull();
-    expect(panel).not.toBeVisible();
+    await user.click(within(linksRegion).getByRole('button', { name: 'Trámites' }));
 
-    await user.click(tramites);
-    expect(tramites).toHaveAttribute('aria-expanded', 'true');
-    expect(panel).toBeVisible();
-    expect(within(linksRegion).getAllByRole('link')).toHaveLength(2);
-
-    await user.click(comunidad);
-    expect(tramites).toHaveAttribute('aria-expanded', 'true');
-    expect(comunidad).toHaveAttribute('aria-expanded', 'true');
-    expect(within(linksRegion).getAllByRole('link')).toHaveLength(3);
-
-    await user.click(tramites);
-    expect(tramites).toHaveAttribute('aria-expanded', 'false');
-    expect(panel).not.toBeVisible();
-    expect(within(linksRegion).getAllByRole('link')).toHaveLength(1);
-  });
-
-  it('toggles a section from the keyboard', async () => {
-    const user = userEvent.setup();
-    render(<FacultyHero faculty={exactas} loading={false} />);
-
-    const tramites = await screen.findByRole('button', { name: /Trámites/ });
-    tramites.focus();
-    await user.keyboard('{Enter}');
-    expect(tramites).toHaveAttribute('aria-expanded', 'true');
-    await user.keyboard(' ');
-    expect(tramites).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('opens each link in a new tab, saying so to screen readers', async () => {
-    const user = userEvent.setup();
-    render(<FacultyHero faculty={exactas} loading={false} />);
-
-    await user.click(await screen.findByRole('button', { name: /Trámites/ }));
-
-    const guarani = screen.getByRole('link', { name: /SIU Guaraní/ });
+    const menu = screen.getByRole('menu', { name: 'Trámites' });
+    const items = within(menu).getAllByRole('menuitem');
+    expect(items).toHaveLength(2);
+    const guarani = within(menu).getByRole('menuitem', {
+      name: 'SIU Guaraní (se abre en una pestaña nueva)',
+    });
+    expect(guarani.tagName).toBe('A');
     expect(guarani).toHaveAttribute('href', 'https://guarani.test');
     expect(guarani).toHaveAttribute('target', '_blank');
     expect(guarani).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(guarani).toHaveAccessibleName('SIU Guaraní (se abre en una pestaña nueva)');
     expect(getFacultyLinks).toHaveBeenCalledWith('f1');
+  });
+
+  it('floats the menu in a portal, outside the links layout', async () => {
+    const user = userEvent.setup();
+    render(<FacultyHero faculty={exactas} loading={false} />);
+    const linksRegion = await screen.findByRole('region', { name: 'Links de la facultad' });
+
+    await user.click(within(linksRegion).getByRole('button', { name: 'Trámites' }));
+
+    const menu = screen.getByRole('menu', { name: 'Trámites' });
+    expect(linksRegion.contains(menu)).toBe(false);
+    expect(within(linksRegion).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('works from the keyboard: Enter opens, arrows move, Escape closes back on the trigger', async () => {
+    const user = userEvent.setup();
+    render(<FacultyHero faculty={exactas} loading={false} />);
+    const tramites = await screen.findByRole('button', { name: 'Trámites' });
+
+    tramites.focus();
+    await user.keyboard('{Enter}');
+    const menu = screen.getByRole('menu', { name: 'Trámites' });
+    const [first, second] = within(menu).getAllByRole('menuitem');
+    expect(first).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+    expect(second).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(tramites).toHaveFocus();
+  });
+
+  it('closes when clicking outside', async () => {
+    const user = userEvent.setup();
+    render(<FacultyHero faculty={exactas} loading={false} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Trámites' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('heading', { level: 1 }));
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
   });
 
   it('hides the links block when the faculty has no links', async () => {
