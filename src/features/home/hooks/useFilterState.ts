@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   DraftFilters,
   AppliedFilters,
@@ -128,11 +128,17 @@ export const useFilterState = (defaultScope: ResolvedDefaultScope | null) => {
   const defaultScopeRef = useRef(defaultScope);
   defaultScopeRef.current = defaultScope;
 
-  const [applied, setApplied] = useState<AppliedFilters>(() => {
-    const { applied, urlHadUniversity } = readInitialFilters(defaultScope, readStoredFaculty());
-    urlHadUniversityRef.current = urlHadUniversity;
-    return applied;
-  });
+  // The first render must match the server one, which can't see the URL or
+  // localStorage: reading them here made hydration keep the server's DOM
+  // (filters stuck `disabled` for anyone with a stored faculty). They are
+  // applied right after mount instead, before the browser paints.
+  const [applied, setApplied] = useState<AppliedFilters>(() => ({ ...EMPTY_APPLIED }));
+
+  useLayoutEffect(() => {
+    const initial = readInitialFilters(defaultScopeRef.current, readStoredFaculty());
+    urlHadUniversityRef.current = initial.urlHadUniversity;
+    setApplied(initial.applied);
+  }, []);
 
   // Apply default scope when it resolves (no-cache case: scope was null on mount)
   useEffect(() => {
