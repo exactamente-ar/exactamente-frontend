@@ -4,8 +4,20 @@ import userEvent from '@testing-library/user-event';
 import FacultyDialog from './FacultyDialog';
 
 const faculties = [
-  { id: 'f1', name: 'Facultad de Ciencias Exactas', shortName: 'Exactas' },
-  { id: 'f2', name: 'Facultad de Ingeniería', shortName: 'Ingeniería' },
+  {
+    id: 'f1',
+    name: 'Facultad de Ciencias Exactas',
+    shortName: 'Exactas',
+    imageUrl: null,
+    description: null,
+  },
+  {
+    id: 'f2',
+    name: 'Facultad de Ingeniería',
+    shortName: 'Ingeniería',
+    imageUrl: null,
+    description: null,
+  },
 ];
 
 describe('FacultyDialog — modo onboarding', () => {

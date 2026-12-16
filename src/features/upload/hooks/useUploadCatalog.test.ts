@@ -55,8 +55,20 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockGetFaculties.mockResolvedValue({
     data: [
-      { id: 'exactas', name: 'Ciencias Exactas', shortName: 'EXA' },
-      { id: 'economicas', name: 'Ciencias Económicas', shortName: 'ECO' },
+      {
+        id: 'exactas',
+        name: 'Ciencias Exactas',
+        shortName: 'EXA',
+        imageUrl: null,
+        description: null,
+      },
+      {
+        id: 'economicas',
+        name: 'Ciencias Económicas',
+        shortName: 'ECO',
+        imageUrl: null,
+        description: null,
+      },
     ],
     error: null,
   });
