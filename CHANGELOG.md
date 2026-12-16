@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/exactamente-ar/exactamente-frontend/compare/v1.1.0...v1.1.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **filters:** limit year filter to the career's plan length ([#125](https://github.com/exactamente-ar/exactamente-frontend/issues/125)) ([9ce50c3](https://github.com/exactamente-ar/exactamente-frontend/commit/9ce50c33ad3bd0a556ccd46af5ca0ddf73f66004))
+
 ## [1.1.0](https://github.com/exactamente-ar/exactamente-frontend/compare/v1.0.0...v1.1.0) (2026-12-15)
 
 
