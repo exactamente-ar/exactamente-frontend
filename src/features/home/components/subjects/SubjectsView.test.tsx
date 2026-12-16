@@ -37,6 +37,7 @@ beforeEach(() => {
         name: 'Facultad de Ciencias Exactas',
         shortName: 'Exactas',
         imageUrl: null,
+        logoUrl: null,
         description: null,
       },
       {
@@ -44,6 +45,7 @@ beforeEach(() => {
         name: 'Facultad de Ingeniería',
         shortName: 'Ingeniería',
         imageUrl: null,
+        logoUrl: null,
         description: null,
       },
     ]),

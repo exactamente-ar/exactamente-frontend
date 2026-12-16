@@ -54,13 +54,18 @@ function FacultyChip() {
     'inline-flex min-h-9 max-w-40 flex-none items-center gap-2 rounded-full border border-white/15 bg-white/5 py-1 pr-3 pl-1 text-[13px] font-semibold text-foreground transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-sm';
   const content = (
     <>
-      <span className='flex size-[22px] flex-none items-center justify-center overflow-hidden rounded-full border border-white/20 bg-[#1c1c20] text-foreground-muted sm:size-6'>
-        {faculty.imageUrl ? (
-          <img src={faculty.imageUrl} alt='' className='h-full w-full object-cover' />
-        ) : (
+      {faculty.logoUrl ? (
+        <span className='flex size-[22px] flex-none overflow-hidden rounded-full border border-white/20 bg-white p-0.5 sm:size-6'>
+          <img src={faculty.logoUrl} alt='' className='h-full w-full object-contain' />
+        </span>
+      ) : (
+        <span
+          data-testid='faculty-chip-placeholder'
+          className='flex size-[22px] flex-none items-center justify-center overflow-hidden rounded-full border border-white/20 bg-[#1c1c20] text-foreground-muted sm:size-6'
+        >
           <GraduationCap aria-hidden='true' className='size-3.5' />
-        )}
-      </span>
+        </span>
+      )}
       <span className='truncate'>{faculty.shortName}</span>
       <ChevronDown aria-hidden='true' className='size-3.5 flex-none' strokeWidth={2.2} />
     </>

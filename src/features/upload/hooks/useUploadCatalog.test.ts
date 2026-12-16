@@ -60,6 +60,7 @@ beforeEach(() => {
         name: 'Ciencias Exactas',
         shortName: 'EXA',
         imageUrl: null,
+        logoUrl: null,
         description: null,
       },
       {
@@ -67,6 +68,7 @@ beforeEach(() => {
         name: 'Ciencias Económicas',
         shortName: 'ECO',
         imageUrl: null,
+        logoUrl: null,
         description: null,
       },
     ],

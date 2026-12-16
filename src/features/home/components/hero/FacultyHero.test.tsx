@@ -17,6 +17,7 @@ const exactas: Faculty = {
   name: 'Facultad de Ciencias Exactas',
   shortName: 'Exactas',
   imageUrl: 'https://files.test/exactas.webp',
+  logoUrl: 'https://files.test/exactas-logo.png',
   description: 'Sistemas, Matemática y Física, en Tandil.',
 };
 
@@ -54,9 +55,11 @@ describe('FacultyHero', () => {
       'true',
     );
     expect(screen.getByText(exactas.description!)).toBeInTheDocument();
-    const images = container.querySelectorAll('img');
-    expect([...images].every((img) => img.getAttribute('src') === exactas.imageUrl)).toBe(true);
-    expect(images.length).toBeGreaterThan(0);
+    expect(screen.getByTestId('faculty-hero-background')).toHaveAttribute('src', exactas.imageUrl);
+    const logo = screen.getByTestId('faculty-logo');
+    expect(logo).toHaveAttribute('src', exactas.logoUrl);
+    expect(logo).toHaveClass('object-contain');
+    expect(container.querySelectorAll('img')).toHaveLength(2);
     await screen.findByRole('button', { name: /Trámites/ });
   });
 
@@ -153,14 +156,30 @@ describe('FacultyHero', () => {
     expect(screen.queryByRole('region', { name: 'Links de la facultad' })).not.toBeInTheDocument();
   });
 
-  it('without image or description shows a placeholder instead of a broken gap', () => {
+  it('without logo, background or description shows a placeholder instead of a broken gap', () => {
     const { container } = render(
-      <FacultyHero faculty={{ ...exactas, imageUrl: null, description: null }} loading={false} />,
+      <FacultyHero
+        faculty={{ ...exactas, imageUrl: null, logoUrl: null, description: null }}
+        loading={false}
+      />,
     );
 
     expect(container.querySelector('img')).toBeNull();
     expect(screen.getByTestId('faculty-logo-placeholder')).toBeInTheDocument();
     expect(screen.queryByText(exactas.description!)).not.toBeInTheDocument();
+  });
+
+  it('never uses the logo as the background, nor the background photo as the logo', () => {
+    const { rerender } = render(
+      <FacultyHero faculty={{ ...exactas, imageUrl: null }} loading={false} />,
+    );
+    expect(screen.queryByTestId('faculty-hero-background')).not.toBeInTheDocument();
+    expect(screen.getByTestId('faculty-logo')).toHaveAttribute('src', exactas.logoUrl);
+
+    rerender(<FacultyHero faculty={{ ...exactas, logoUrl: null }} loading={false} />);
+    expect(screen.getByTestId('faculty-hero-background')).toHaveAttribute('src', exactas.imageUrl);
+    expect(screen.queryByTestId('faculty-logo')).not.toBeInTheDocument();
+    expect(screen.getByTestId('faculty-logo-placeholder')).toBeInTheDocument();
   });
 
   it('shows a name without the "Facultad de" prefix whole', () => {

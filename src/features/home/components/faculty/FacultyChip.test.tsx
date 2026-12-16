@@ -17,13 +17,15 @@ const exactas: Faculty = {
   name: 'Facultad de Ciencias Exactas',
   shortName: 'Exactas',
   imageUrl: 'https://files.test/exactas.webp',
+  logoUrl: 'https://files.test/exactas-logo.png',
   description: null,
 };
 const ingenieria: Faculty = {
   id: 'f2',
   name: 'Facultad de Ingeniería',
   shortName: 'Ingeniería',
-  imageUrl: null,
+  imageUrl: 'https://files.test/ingenieria.webp',
+  logoUrl: null,
   description: null,
 };
 
@@ -49,6 +51,10 @@ describe('FacultyChip', () => {
       name: 'Facultad actual: Facultad de Ciencias Exactas. Cambiar de facultad',
     });
     expect(chip).toHaveTextContent('Exactas');
+    // The chip icon is the logo, never the hero background photo.
+    const icon = chip.querySelector('img');
+    expect(icon).toHaveAttribute('src', exactas.logoUrl);
+    expect(icon).toHaveClass('object-contain');
     await user.click(chip);
 
     expect(onOpen).toHaveBeenCalledTimes(1);
@@ -64,6 +70,9 @@ describe('FacultyChip', () => {
     expect(
       screen.getByRole('button', { name: /Facultad actual: Facultad de Ingeniería/ }),
     ).toHaveTextContent('Ingeniería');
+    // No logo: placeholder icon, even though the faculty has a background photo.
+    expect(screen.getByRole('button').querySelector('img')).toBeNull();
+    expect(screen.getByTestId('faculty-chip-placeholder')).toBeInTheDocument();
   });
 
   it('outside the home, shows the stored faculty as a link to the home', async () => {
