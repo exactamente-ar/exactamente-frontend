@@ -66,7 +66,7 @@ describe('FacultyHero', () => {
   it('shows one menu trigger per section with just its name', async () => {
     render(<FacultyHero faculty={exactas} loading={false} />);
 
-    const linksRegion = await screen.findByRole('region', { name: 'Links de la facultad' });
+    const linksRegion = await screen.findByRole('region', { name: 'Links útiles' });
     const tramites = within(linksRegion).getByRole('button', { name: 'Trámites' });
     const comunidad = within(linksRegion).getByRole('button', { name: 'Comunidad' });
 
@@ -80,7 +80,7 @@ describe('FacultyHero', () => {
   it('opens the section links as menu items that are real links to a new tab', async () => {
     const user = userEvent.setup();
     render(<FacultyHero faculty={exactas} loading={false} />);
-    const linksRegion = await screen.findByRole('region', { name: 'Links de la facultad' });
+    const linksRegion = await screen.findByRole('region', { name: 'Links útiles' });
 
     await user.click(within(linksRegion).getByRole('button', { name: 'Trámites' }));
 
@@ -88,7 +88,7 @@ describe('FacultyHero', () => {
     const items = within(menu).getAllByRole('menuitem');
     expect(items).toHaveLength(2);
     const guarani = within(menu).getByRole('menuitem', {
-      name: 'SIU Guaraní (se abre en una pestaña nueva)',
+      name: 'SIU Guaraní (pestaña nueva)',
     });
     expect(guarani.tagName).toBe('A');
     expect(guarani).toHaveAttribute('href', 'https://guarani.test');
@@ -100,7 +100,7 @@ describe('FacultyHero', () => {
   it('floats the menu in a portal, outside the links layout', async () => {
     const user = userEvent.setup();
     render(<FacultyHero faculty={exactas} loading={false} />);
-    const linksRegion = await screen.findByRole('region', { name: 'Links de la facultad' });
+    const linksRegion = await screen.findByRole('region', { name: 'Links útiles' });
 
     await user.click(within(linksRegion).getByRole('button', { name: 'Trámites' }));
 
@@ -144,7 +144,7 @@ describe('FacultyHero', () => {
     render(<FacultyHero faculty={exactas} loading={false} />);
 
     await waitFor(() => expect(getFacultyLinks).toHaveBeenCalled());
-    expect(screen.queryByRole('region', { name: 'Links de la facultad' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Links útiles' })).not.toBeInTheDocument();
     expect(screen.queryByText('Vacía')).not.toBeInTheDocument();
   });
 
@@ -153,7 +153,7 @@ describe('FacultyHero', () => {
     render(<FacultyHero faculty={exactas} loading={false} />);
 
     await waitFor(() => expect(getFacultyLinks).toHaveBeenCalled());
-    expect(screen.queryByRole('region', { name: 'Links de la facultad' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Links útiles' })).not.toBeInTheDocument();
   });
 
   it('without logo, background or description shows a placeholder instead of a broken gap', () => {
@@ -213,7 +213,7 @@ describe('FacultyHero', () => {
     expect(screen.queryByText('Facultad de')).not.toBeInTheDocument();
   });
 
-  it('"Cambiar de facultad" asks for the change-faculty dialog and names the current faculty', async () => {
+  it('"Cambiar de facultad" asks for the change-faculty dialog and opens the change-faculty dialog', async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
     window.addEventListener(OPEN_FACULTY_CHANGE_EVENT, onOpen);
@@ -221,7 +221,7 @@ describe('FacultyHero', () => {
 
     await user.click(
       screen.getByRole('button', {
-        name: 'Cambiar de facultad. Actual: Facultad de Ciencias Exactas',
+        name: 'Cambiar de facultad',
       }),
     );
 

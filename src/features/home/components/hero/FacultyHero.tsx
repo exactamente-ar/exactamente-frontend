@@ -85,7 +85,8 @@ function FacultyHero({ faculty, loading }: Props) {
           <button
             type='button'
             onClick={(event) => openFacultyChange(event.currentTarget)}
-            aria-label={`Cambiar de facultad. Actual: ${faculty.name}`}
+            // Icon-only on mobile. The h1 already names the current faculty.
+            aria-label='Cambiar de facultad'
             className='absolute -right-1 -bottom-1 inline-flex size-11 items-center justify-center gap-2 rounded-full border border-white/25 bg-zinc-900 text-sm font-medium text-foreground transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:static md:size-auto md:min-h-11 md:border-white/15 md:bg-zinc-950/70 md:px-[18px] md:py-2.5 md:text-foreground-secondary md:hover:text-white'
           >
             <ArrowLeftRight aria-hidden='true' className='size-4' />
@@ -153,7 +154,7 @@ function FacultyLinks({ sections }: { sections: FacultyLinkSection[] }) {
         id={headingId}
         className='mb-4 text-[13px] font-medium tracking-widest text-foreground-muted uppercase'
       >
-        Links de la facultad
+        Links útiles
       </h2>
       <ul className='flex flex-wrap gap-2 md:gap-3'>
         {sections.map((section) => (
@@ -196,7 +197,7 @@ function LinkSectionMenu({ section }: { section: FacultyLinkSection }) {
               className='flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[15px] text-foreground-secondary underline-offset-4 hover:underline focus:bg-zinc-700/60 focus:text-white focus:underline'
             >
               <span>
-                {link.label} <span className='sr-only'>(se abre en una pestaña nueva)</span>
+                {link.label} <span className='sr-only'>(pestaña nueva)</span>
               </span>
               <ArrowUpRight aria-hidden='true' className='flex-none text-foreground-muted' />
             </a>

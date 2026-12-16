@@ -85,7 +85,7 @@ describe('FacultyPicker — onboarding', () => {
     const onSelect = vi.fn();
     renderPicker({ onSelect });
 
-    await user.click(await screen.findByRole('radio', { name: /Facultad de Ingeniería/ }));
+    await user.click(await screen.findByRole('radio', { name: /^Ingeniería/ }));
     await user.click(screen.getByRole('button', { name: 'Continuar con Ingeniería' }));
 
     expect(JSON.parse(localStorage.getItem(STORED_FACULTY_KEY) ?? 'null')).toEqual({
@@ -126,7 +126,7 @@ describe('FacultyPicker — cambiar de facultad', () => {
     renderPicker({ onSelect });
 
     act(() => openFacultyChange());
-    await user.click(await screen.findByRole('radio', { name: /Facultad de Ingeniería/ }));
+    await user.click(await screen.findByRole('radio', { name: /^Ingeniería/ }));
     await user.click(screen.getByRole('button', { name: 'Cambiar a Ingeniería' }));
 
     expect(onSelect).toHaveBeenCalledWith('f2');

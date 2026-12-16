@@ -29,16 +29,19 @@ describe('FacultyDialog — modo onboarding', () => {
   it('es un diálogo modal con nombre accesible y las facultades como radios', () => {
     renderOnboarding();
 
+    // The dialog asks for a faculty: options drop the repeated "Facultad de".
+    expect(screen.queryByText(/Facultad de/)).not.toBeInTheDocument();
+
     const dialog = screen.getByRole('dialog', { name: '¿En qué facultad estudiás?' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(screen.getByRole('radio', { name: /Facultad de Ciencias Exactas/ })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Facultad de Ingeniería/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^Ciencias Exactas/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^Ingeniería/ })).toBeInTheDocument();
   });
 
   it('no deja confirmar hasta elegir una facultad', () => {
     renderOnboarding();
 
-    expect(screen.getByRole('button', { name: 'Elegí una facultad' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   });
 
   it('al elegir y confirmar avisa la facultad elegida', async () => {
@@ -46,7 +49,7 @@ describe('FacultyDialog — modo onboarding', () => {
     const onConfirm = vi.fn();
     renderOnboarding(onConfirm);
 
-    await user.click(screen.getByRole('radio', { name: /Facultad de Ingeniería/ }));
+    await user.click(screen.getByRole('radio', { name: /^Ingeniería/ }));
     await user.click(screen.getByRole('button', { name: 'Continuar con Ingeniería' }));
 
     expect(onConfirm).toHaveBeenCalledWith('f2');
@@ -56,10 +59,10 @@ describe('FacultyDialog — modo onboarding', () => {
     const user = userEvent.setup();
     renderOnboarding();
 
-    screen.getByRole('radio', { name: /Facultad de Ciencias Exactas/ }).focus();
+    screen.getByRole('radio', { name: /^Ciencias Exactas/ }).focus();
     await user.keyboard(' ');
 
-    expect(screen.getByRole('radio', { name: /Facultad de Ciencias Exactas/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /^Ciencias Exactas/ })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Continuar con Exactas' })).toBeEnabled();
   });
 
@@ -80,7 +83,7 @@ describe('FacultyDialog — modo onboarding', () => {
     const dialog = screen.getByRole('dialog');
 
     expect(dialog).toContainElement(document.activeElement as HTMLElement);
-    await user.click(screen.getByRole('radio', { name: /Facultad de Ingeniería/ }));
+    await user.click(screen.getByRole('radio', { name: /^Ingeniería/ }));
     for (let i = 0; i < 5; i++) {
       await user.tab();
       expect(dialog).toContainElement(document.activeElement as HTMLElement);
@@ -105,23 +108,18 @@ describe('FacultyDialog — modo cambiar', () => {
     renderChange();
 
     expect(screen.getByRole('dialog', { name: 'Cambiar de facultad' })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Elegí la facultad que querés ver. Podés volver a cambiarla cuando quieras.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Tu facultad: Facultad de Ciencias Exactas')).toBeInTheDocument();
+    expect(screen.getByText('Vas a ver sus materias y links.')).toBeInTheDocument();
+    // The "Actual" badge marks the current one: no eyebrow repeating its name.
+    expect(screen.queryByText(/Tu facultad/)).not.toBeInTheDocument();
   });
 
   it('marca la facultad actual como "Actual" y arranca seleccionada', () => {
     renderChange();
 
-    const current = screen.getByRole('radio', { name: /Facultad de Ciencias Exactas/ });
+    const current = screen.getByRole('radio', { name: /^Ciencias Exactas/ });
     expect(current).toBeChecked();
     expect(current).toHaveAccessibleName(/Actual/);
-    expect(screen.getByRole('radio', { name: /Facultad de Ingeniería/ })).not.toHaveAccessibleName(
-      /Actual/,
-    );
+    expect(screen.getByRole('radio', { name: /^Ingeniería/ })).not.toHaveAccessibleName(/Actual/);
   });
 
   it('el botón de confirmar está deshabilitado mientras la elegida es la actual', async () => {
@@ -129,9 +127,9 @@ describe('FacultyDialog — modo cambiar', () => {
     const onConfirm = vi.fn();
     renderChange({ onConfirm });
 
-    expect(screen.getByRole('button', { name: 'Cambiar a Exactas' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cambiar' })).toBeDisabled();
 
-    await user.click(screen.getByRole('radio', { name: /Facultad de Ingeniería/ }));
+    await user.click(screen.getByRole('radio', { name: /^Ingeniería/ }));
     await user.click(screen.getByRole('button', { name: 'Cambiar a Ingeniería' }));
 
     expect(onConfirm).toHaveBeenCalledWith('f2');
