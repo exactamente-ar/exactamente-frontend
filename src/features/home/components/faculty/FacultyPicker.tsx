@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import FacultyDialog, { type FacultyDialogMode } from './FacultyDialog';
 import { shouldShowFacultyOnboarding } from '@/features/home/utils/facultyOnboarding';
-import { OPEN_FACULTY_CHANGE_EVENT } from '@/features/home/utils/facultyDialogEvents';
+import {
+  OPEN_FACULTY_CHANGE_EVENT,
+  type OpenFacultyChangeDetail,
+} from '@/features/home/utils/facultyDialogEvents';
 import { readStoredFaculty, writeStoredFaculty } from '@/features/home/utils/storedFaculty';
 import type { Faculty } from '@/shared/services/api';
 
@@ -41,11 +44,12 @@ function FacultyPicker({ universityId, faculties, currentFacultyId, onSelect }: 
   }, []);
 
   useEffect(() => {
-    const openChange = () => {
+    const openChange = (event: Event) => {
       // Never swap a pending onboarding (or an open dialog) for another one.
       if (openRef.current) return;
+      const opener = (event as CustomEvent<OpenFacultyChangeDetail | null>).detail?.opener;
       returnFocusRef.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
       setMode('change');
       setOpen(true);
     };

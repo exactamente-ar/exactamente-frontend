@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('@/shared/services/api', () => ({
@@ -17,13 +17,15 @@ const exactas: Faculty = {
   name: 'Facultad de Ciencias Exactas',
   shortName: 'Exactas',
   imageUrl: 'https://files.test/exactas.webp',
+  logoUrl: 'https://files.test/exactas-logo.png',
   description: null,
 };
 const ingenieria: Faculty = {
   id: 'f2',
   name: 'Facultad de Ingeniería',
   shortName: 'Ingeniería',
-  imageUrl: null,
+  imageUrl: 'https://files.test/ingenieria.webp',
+  logoUrl: null,
   description: null,
 };
 
@@ -46,9 +48,13 @@ describe('FacultyChip', () => {
     render(<FacultyChip />);
 
     const chip = screen.getByRole('button', {
-      name: 'Facultad actual: Facultad de Ciencias Exactas. Cambiar de facultad',
+      name: 'Cambiar de facultad (actual: Exactas)',
     });
     expect(chip).toHaveTextContent('Exactas');
+    // The chip icon is the logo, never the hero background photo.
+    const icon = chip.querySelector('img');
+    expect(icon).toHaveAttribute('src', exactas.logoUrl);
+    expect(icon).toHaveClass('object-contain');
     await user.click(chip);
 
     expect(onOpen).toHaveBeenCalledTimes(1);
@@ -62,8 +68,21 @@ describe('FacultyChip', () => {
     act(() => publishCurrentFaculty(ingenieria));
 
     expect(
-      screen.getByRole('button', { name: /Facultad actual: Facultad de Ingeniería/ }),
+      screen.getByRole('button', { name: 'Cambiar de facultad (actual: Ingeniería)' }),
     ).toHaveTextContent('Ingeniería');
+    // No logo: placeholder icon, even though the faculty has a background photo.
+    expect(screen.getByRole('button').querySelector('img')).toBeNull();
+    expect(screen.getByTestId('faculty-chip-placeholder')).toBeInTheDocument();
+  });
+
+  it('falls back to the placeholder when the logo fails to load', () => {
+    publishCurrentFaculty(exactas);
+    render(<FacultyChip />);
+
+    fireEvent.error(screen.getByRole('button').querySelector('img')!);
+
+    expect(screen.getByRole('button').querySelector('img')).toBeNull();
+    expect(screen.getByTestId('faculty-chip-placeholder')).toBeInTheDocument();
   });
 
   it('outside the home, shows the stored faculty as a link to the home', async () => {
@@ -74,7 +93,7 @@ describe('FacultyChip', () => {
     render(<FacultyChip />);
 
     const link = await screen.findByRole('link', {
-      name: 'Facultad actual: Facultad de Ingeniería. Ir al inicio para cambiarla',
+      name: 'Ir al inicio (facultad: Ingeniería)',
     });
     expect(link).toHaveAttribute('href', '/');
     expect(link).toHaveTextContent('Ingeniería');

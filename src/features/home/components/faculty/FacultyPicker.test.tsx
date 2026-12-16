@@ -11,6 +11,7 @@ const faculties = [
     name: 'Facultad de Ciencias Exactas',
     shortName: 'Exactas',
     imageUrl: null,
+    logoUrl: null,
     description: null,
   },
   {
@@ -18,6 +19,7 @@ const faculties = [
     name: 'Facultad de Ingeniería',
     shortName: 'Ingeniería',
     imageUrl: null,
+    logoUrl: null,
     description: null,
   },
 ];
@@ -83,7 +85,7 @@ describe('FacultyPicker — onboarding', () => {
     const onSelect = vi.fn();
     renderPicker({ onSelect });
 
-    await user.click(await screen.findByRole('radio', { name: /Facultad de Ingeniería/ }));
+    await user.click(await screen.findByRole('radio', { name: /^Ingeniería/ }));
     await user.click(screen.getByRole('button', { name: 'Continuar con Ingeniería' }));
 
     expect(JSON.parse(localStorage.getItem(STORED_FACULTY_KEY) ?? 'null')).toEqual({
@@ -124,7 +126,7 @@ describe('FacultyPicker — cambiar de facultad', () => {
     renderPicker({ onSelect });
 
     act(() => openFacultyChange());
-    await user.click(await screen.findByRole('radio', { name: /Facultad de Ingeniería/ }));
+    await user.click(await screen.findByRole('radio', { name: /^Ingeniería/ }));
     await user.click(screen.getByRole('button', { name: 'Cambiar a Ingeniería' }));
 
     expect(onSelect).toHaveBeenCalledWith('f2');
@@ -161,5 +163,30 @@ describe('FacultyPicker — cambiar de facultad', () => {
     // Radix restores focus asynchronously, after its close sequence.
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  // Safari doesn't focus a button on click, so the focused element at open
+  // time isn't the opener: the opener has to be passed along.
+  it('devuelve el foco al control que lo abrió aunque el click no lo haya enfocado', async () => {
+    render(
+      <>
+        <button type='button'>Exactas</button>
+        <FacultyPicker
+          universityId='u1'
+          faculties={faculties}
+          currentFacultyId='f1'
+          onSelect={vi.fn()}
+        />
+      </>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Exactas' });
+    expect(trigger).not.toHaveFocus();
+
+    act(() => openFacultyChange(trigger));
+    await screen.findByRole('dialog', { name: 'Cambiar de facultad' });
+    await userEvent.setup().keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 });

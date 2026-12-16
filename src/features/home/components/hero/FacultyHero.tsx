@@ -6,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
+import { useBrokenImage } from '@/features/home/hooks/useBrokenImage';
 import { useFacultyLinks } from '@/features/home/hooks/useFacultyLinks';
 import { openFacultyChange } from '@/features/home/utils/facultyDialogEvents';
 import { splitFacultyName } from '@/features/home/utils/facultyName';
@@ -25,6 +26,7 @@ type Props = {
 function FacultyHero({ faculty, loading }: Props) {
   const titleId = useId();
   const sections = useFacultyLinks(faculty?.id ?? null);
+  const logo = useBrokenImage(faculty?.logoUrl ?? null);
 
   if (!faculty) {
     if (!loading) return null;
@@ -33,7 +35,9 @@ function FacultyHero({ faculty, loading }: Props) {
         data-testid='faculty-hero-loading'
         aria-busy='true'
         aria-label='Cargando facultad'
-        className='mb-12 h-72 animate-pulse rounded-3xl border border-white/10 bg-zinc-900/60'
+        // About the height of a real hero (438px on desktop, depends on the
+        // description below), so the page doesn't jump when it arrives.
+        className='mb-12 h-[440px] animate-pulse rounded-[20px] border border-white/10 bg-zinc-900/60 motion-reduce:animate-none md:rounded-3xl'
       />
     );
   }
@@ -42,10 +46,11 @@ function FacultyHero({ faculty, loading }: Props) {
 
   return (
     <section aria-labelledby={titleId} className='mb-12'>
-      <div className='relative isolate flex flex-col gap-5 overflow-hidden rounded-[20px] border border-white/10 bg-gradient-to-br from-zinc-800/50 to-zinc-950/95 p-5 md:flex-row md:flex-wrap md:items-center md:gap-10 md:rounded-3xl md:p-12'>
+      <div className='relative isolate flex flex-col gap-5 overflow-hidden rounded-[20px] border border-white/10 bg-gradient-to-br from-zinc-800/50 to-zinc-950/95 p-5 md:flex-row md:items-center md:gap-10 md:rounded-3xl md:p-12'>
         {faculty.imageUrl && (
           <>
             <img
+              data-testid='faculty-hero-background'
               src={faculty.imageUrl}
               alt=''
               aria-hidden='true'
@@ -59,22 +64,31 @@ function FacultyHero({ faculty, loading }: Props) {
         )}
 
         <div className='relative flex flex-none flex-col items-center gap-4 self-start md:order-2 md:ml-auto md:self-center'>
-          <div className='size-28 overflow-hidden rounded-full border border-white/15 bg-[#1c1c20] md:size-56 lg:size-[280px]'>
-            {faculty.imageUrl ? (
-              <img src={faculty.imageUrl} alt='' className='h-full w-full object-cover' />
-            ) : (
-              <div
-                data-testid='faculty-logo-placeholder'
-                className='flex h-full w-full items-center justify-center text-foreground-muted'
-              >
-                <GraduationCap aria-hidden='true' className='size-1/3' strokeWidth={1.5} />
-              </div>
-            )}
-          </div>
+          {faculty.logoUrl && !logo.broken ? (
+            // Logos come on a white background: a light circle with some padding
+            // makes that look intentional on the dark site.
+            <div className='size-28 overflow-hidden rounded-full border border-white/15 bg-white p-3 md:size-44 md:p-6 lg:size-[280px] lg:p-9'>
+              <img
+                data-testid='faculty-logo'
+                src={faculty.logoUrl}
+                alt=''
+                onError={logo.onError}
+                className='h-full w-full object-contain'
+              />
+            </div>
+          ) : (
+            <div
+              data-testid='faculty-logo-placeholder'
+              className='flex size-28 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-[#1c1c20] text-foreground-muted md:size-44 lg:size-[280px]'
+            >
+              <GraduationCap aria-hidden='true' className='size-1/3' strokeWidth={1.5} />
+            </div>
+          )}
           <button
             type='button'
-            onClick={openFacultyChange}
-            aria-label={`Cambiar de facultad. Actual: ${faculty.name}`}
+            onClick={(event) => openFacultyChange(event.currentTarget)}
+            // Icon-only on mobile. The h1 already names the current faculty.
+            aria-label='Cambiar de facultad'
             className='absolute -right-1 -bottom-1 inline-flex size-11 items-center justify-center gap-2 rounded-full border border-white/25 bg-zinc-900 text-sm font-medium text-foreground transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:static md:size-auto md:min-h-11 md:border-white/15 md:bg-zinc-950/70 md:px-[18px] md:py-2.5 md:text-foreground-secondary md:hover:text-white'
           >
             <ArrowLeftRight aria-hidden='true' className='size-4' />
@@ -129,8 +143,37 @@ function FacultyHero({ faculty, loading }: Props) {
         </div>
       </div>
 
-      {sections.length > 0 && <FacultyLinks sections={sections} />}
+      {sections === null ? (
+        <FacultyLinksLoading />
+      ) : (
+        sections.length > 0 && <FacultyLinks sections={sections} />
+      )}
     </section>
+  );
+}
+
+/**
+ * Keeps the links block's place (heading and a row of menus) while they load,
+ * so the page doesn't jump when they arrive. Most faculties have links.
+ */
+function FacultyLinksLoading() {
+  return (
+    <div
+      data-testid='faculty-links-loading'
+      aria-hidden='true'
+      className='mt-7 px-1 md:mt-8 md:px-2'
+    >
+      <div className='mb-4 h-5 w-28 animate-pulse rounded bg-zinc-800/60 motion-reduce:animate-none' />
+      <div className='flex flex-wrap gap-2 md:gap-3'>
+        {[160, 104, 120].map((width) => (
+          <div
+            key={width}
+            style={{ width }}
+            className='h-11 animate-pulse rounded-xl border border-white/5 bg-zinc-900/60 motion-reduce:animate-none'
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -142,7 +185,7 @@ function FacultyLinks({ sections }: { sections: FacultyLinkSection[] }) {
         id={headingId}
         className='mb-4 text-[13px] font-medium tracking-widest text-foreground-muted uppercase'
       >
-        Links de la facultad
+        Links útiles
       </h2>
       <ul className='flex flex-wrap gap-2 md:gap-3'>
         {sections.map((section) => (
@@ -185,7 +228,7 @@ function LinkSectionMenu({ section }: { section: FacultyLinkSection }) {
               className='flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[15px] text-foreground-secondary underline-offset-4 hover:underline focus:bg-zinc-700/60 focus:text-white focus:underline'
             >
               <span>
-                {link.label} <span className='sr-only'>(se abre en una pestaña nueva)</span>
+                {link.label} <span className='sr-only'>(pestaña nueva)</span>
               </span>
               <ArrowUpRight aria-hidden='true' className='flex-none text-foreground-muted' />
             </a>

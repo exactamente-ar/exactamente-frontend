@@ -37,6 +37,7 @@ beforeEach(() => {
         name: 'Facultad de Ciencias Exactas',
         shortName: 'Exactas',
         imageUrl: null,
+        logoUrl: null,
         description: null,
       },
       {
@@ -44,6 +45,7 @@ beforeEach(() => {
         name: 'Facultad de Ingeniería',
         shortName: 'Ingeniería',
         imageUrl: null,
+        logoUrl: null,
         description: null,
       },
     ]),
@@ -63,7 +65,7 @@ describe('SubjectsView — onboarding de facultad', () => {
     const user = userEvent.setup();
     render(<SubjectsView />);
 
-    await user.click(await screen.findByRole('radio', { name: /Facultad de Ingeniería/ }));
+    await user.click(await screen.findByRole('radio', { name: /^Ingeniería/ }));
     await user.click(screen.getByRole('button', { name: 'Continuar con Ingeniería' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -135,10 +137,10 @@ describe('SubjectsView — hero de facultad', () => {
 
     await user.click(
       await screen.findByRole('button', {
-        name: 'Cambiar de facultad. Actual: Facultad de Ciencias Exactas',
+        name: 'Cambiar de facultad',
       }),
     );
-    await user.click(await screen.findByRole('radio', { name: /Facultad de Ingeniería/ }));
+    await user.click(await screen.findByRole('radio', { name: /^Ingeniería/ }));
     await user.click(screen.getByRole('button', { name: 'Cambiar a Ingeniería' }));
 
     expect(

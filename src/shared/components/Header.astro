@@ -125,8 +125,9 @@ import FacultyChip from '@/features/home/components/faculty/FacultyChip';
   </div>
 </header>
 
-<!-- Menú celular -->
+<!-- Menú celular. `inert` mientras está cerrado: invisible no alcanza, sus links seguían en el orden de tabulación. -->
 <div
+  inert
   class='mobile-menu rounded-2xl bg-zinc-950/80 fixed top-[85px] left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-6xl 2xl:max-w-8xl backdrop-blur-2xl border border-zinc-800 shadow-2xl -translate-y-4 opacity-0 pointer-events-none transition-all duration-300 ease-in-out lg:hidden z-50'
 >
   <div class='flex flex-col justify-between h-full px-4 pt-10 pb-6'>
@@ -221,6 +222,7 @@ import FacultyChip from '@/features/home/components/faculty/FacultyChip';
       // Abrir menú
       mobileMenu?.classList.remove('-translate-y-4', 'opacity-0', 'pointer-events-none');
       mobileMenu?.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+      mobileMenu?.removeAttribute('inert');
       mobileOverlay?.classList.remove('opacity-0', 'pointer-events-none');
       mobileOverlay?.classList.add('opacity-100', 'pointer-events-auto');
 
@@ -237,6 +239,7 @@ import FacultyChip from '@/features/home/components/faculty/FacultyChip';
       // Cerrar menú
       mobileMenu?.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
       mobileMenu?.classList.add('-translate-y-4', 'opacity-0', 'pointer-events-none');
+      mobileMenu?.setAttribute('inert', '');
       mobileOverlay?.classList.remove('opacity-100', 'pointer-events-auto');
       mobileOverlay?.classList.add('opacity-0', 'pointer-events-none');
 
