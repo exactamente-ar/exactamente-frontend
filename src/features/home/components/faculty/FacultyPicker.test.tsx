@@ -164,4 +164,29 @@ describe('FacultyPicker — cambiar de facultad', () => {
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(onSelect).not.toHaveBeenCalled();
   });
+
+  // Safari doesn't focus a button on click, so the focused element at open
+  // time isn't the opener: the opener has to be passed along.
+  it('devuelve el foco al control que lo abrió aunque el click no lo haya enfocado', async () => {
+    render(
+      <>
+        <button type='button'>Exactas</button>
+        <FacultyPicker
+          universityId='u1'
+          faculties={faculties}
+          currentFacultyId='f1'
+          onSelect={vi.fn()}
+        />
+      </>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Exactas' });
+    expect(trigger).not.toHaveFocus();
+
+    act(() => openFacultyChange(trigger));
+    await screen.findByRole('dialog', { name: 'Cambiar de facultad' });
+    await userEvent.setup().keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
 });

@@ -84,7 +84,7 @@ function FacultyHero({ faculty, loading }: Props) {
           )}
           <button
             type='button'
-            onClick={openFacultyChange}
+            onClick={(event) => openFacultyChange(event.currentTarget)}
             aria-label={`Cambiar de facultad. Actual: ${faculty.name}`}
             className='absolute -right-1 -bottom-1 inline-flex size-11 items-center justify-center gap-2 rounded-full border border-white/25 bg-zinc-900 text-sm font-medium text-foreground transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:static md:size-auto md:min-h-11 md:border-white/15 md:bg-zinc-950/70 md:px-[18px] md:py-2.5 md:text-foreground-secondary md:hover:text-white'
           >

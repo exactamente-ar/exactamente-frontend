@@ -5,7 +5,18 @@
  */
 export const OPEN_FACULTY_CHANGE_EVENT = 'exactamente:open-faculty-change';
 
-export function openFacultyChange(): void {
+export type OpenFacultyChangeDetail = {
+  /** Gets the focus back when the dialog closes. */
+  opener: HTMLElement | null;
+};
+
+/**
+ * Pass the control that opens the dialog: Safari doesn't focus a button on
+ * click, so the focused element can't be trusted to be the opener.
+ */
+export function openFacultyChange(opener: HTMLElement | null = null): void {
   if (typeof window === 'undefined') return;
-  window.dispatchEvent(new Event(OPEN_FACULTY_CHANGE_EVENT));
+  window.dispatchEvent(
+    new CustomEvent<OpenFacultyChangeDetail>(OPEN_FACULTY_CHANGE_EVENT, { detail: { opener } }),
+  );
 }
