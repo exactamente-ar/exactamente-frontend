@@ -7,10 +7,18 @@ vi.mock('@/shared/services/api', () => ({
   getFaculties: vi.fn(),
   getCareers: vi.fn(),
   getSubjects: vi.fn(),
+  getFacultyLinks: vi.fn(),
 }));
 
-import { getCareers, getFaculties, getSubjects, getUniversities } from '@/shared/services/api';
+import {
+  getCareers,
+  getFaculties,
+  getFacultyLinks,
+  getSubjects,
+  getUniversities,
+} from '@/shared/services/api';
 import { STORED_FACULTY_KEY } from '@/features/home/utils/storedFaculty';
+import { getCurrentFaculty } from '@/features/home/utils/currentFaculty';
 import SubjectsView from './SubjectsView';
 
 const ok = <T,>(data: T) => ({ data, error: null });
@@ -24,15 +32,31 @@ beforeEach(() => {
   );
   vi.mocked(getFaculties).mockResolvedValue(
     ok([
-      { id: 'f1', name: 'Facultad de Ciencias Exactas', shortName: 'Exactas' },
-      { id: 'f2', name: 'Facultad de Ingeniería', shortName: 'Ingeniería' },
+      {
+        id: 'f1',
+        name: 'Facultad de Ciencias Exactas',
+        shortName: 'Exactas',
+        imageUrl: null,
+        description: null,
+      },
+      {
+        id: 'f2',
+        name: 'Facultad de Ingeniería',
+        shortName: 'Ingeniería',
+        imageUrl: null,
+        description: null,
+      },
     ]),
   );
   vi.mocked(getCareers).mockResolvedValue(
     ok([{ id: 'c1', name: 'Ingeniería de Sistemas', shortName: 'Ing. en Sistemas' }]),
   );
   vi.mocked(getSubjects).mockResolvedValue(ok([]));
+  vi.mocked(getFacultyLinks).mockResolvedValue(ok([]));
 });
+
+const storeFaculty = (facultyId: string) =>
+  localStorage.setItem(STORED_FACULTY_KEY, JSON.stringify({ universityId: 'u1', facultyId }));
 
 describe('SubjectsView — onboarding de facultad', () => {
   it('en la primera visita pide la facultad y, al confirmar, filtra la home por ella', async () => {
@@ -63,5 +87,78 @@ describe('SubjectsView — onboarding de facultad', () => {
 
     await waitFor(() => expect(vi.mocked(getSubjects)).toHaveBeenCalled());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('SubjectsView — hero de facultad', () => {
+  it('shows the hero of the applied faculty instead of the old faculty selector', async () => {
+    storeFaculty('f1');
+    render(<SubjectsView />);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Facultad de Ciencias Exactas' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Facultad', { exact: true })).not.toBeInTheDocument();
+  });
+
+  it('publishes the applied faculty so the header chip can show it', async () => {
+    storeFaculty('f1');
+    render(<SubjectsView />);
+
+    await waitFor(() => expect(getCurrentFaculty()?.id).toBe('f1'));
+  });
+
+  it('renders the section content passed by the page between the hero and the filters', async () => {
+    storeFaculty('f1');
+    render(
+      <SubjectsView>
+        <h2>Explorá las materias</h2>
+      </SubjectsView>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Explorá las materias' }),
+    ).toBeInTheDocument();
+  });
+
+  it('changing faculty from the hero updates the hero and the filters without a reload', async () => {
+    const user = userEvent.setup();
+    storeFaculty('f1');
+    vi.mocked(getCareers).mockImplementation(async (params) =>
+      ok(
+        params?.facultyId === 'f2'
+          ? [{ id: 'c2', name: 'Ingeniería Civil', shortName: 'Ing. Civil' }]
+          : [{ id: 'c1', name: 'Ingeniería de Sistemas', shortName: 'Ing. en Sistemas' }],
+      ),
+    );
+    render(<SubjectsView />);
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Cambiar de facultad. Actual: Facultad de Ciencias Exactas',
+      }),
+    );
+    await user.click(await screen.findByRole('radio', { name: /Facultad de Ingeniería/ }));
+    await user.click(screen.getByRole('button', { name: 'Cambiar a Ingeniería' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Facultad de Ingeniería' }),
+    ).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(STORED_FACULTY_KEY) ?? 'null')).toEqual({
+      universityId: 'u1',
+      facultyId: 'f2',
+    });
+    await waitFor(() => expect(getCareers).toHaveBeenLastCalledWith({ facultyId: 'f2' }));
+    await waitFor(() =>
+      expect(vi.mocked(getSubjects)).toHaveBeenLastCalledWith(
+        expect.objectContaining({ facultyId: 'f2' }),
+      ),
+    );
+    // Career, plan and year belong to the old faculty: they are reset.
+    const lastParams = vi.mocked(getSubjects).mock.lastCall?.[0] ?? {};
+    expect(lastParams).not.toHaveProperty('careerId', 'c1');
+    expect(lastParams).not.toHaveProperty('planId');
+    expect(lastParams).not.toHaveProperty('year');
+    await waitFor(() => expect(getCurrentFaculty()?.id).toBe('f2'));
   });
 });

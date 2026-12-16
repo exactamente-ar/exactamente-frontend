@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import FilterBar from './FilterBar';
-import FacultySelector from './FacultySelector';
+import FacultyHero from '@/features/home/components/hero/FacultyHero';
 import FacultyPicker from '@/features/home/components/faculty/FacultyPicker';
 import ListOfSubjects from './ListOfSubjects';
 import { useFilterState, buildFilterSearchParams } from '@/features/home/hooks/useFilterState';
@@ -8,11 +8,16 @@ import { useFilterOptions } from '@/features/home/hooks/useFilterOptions';
 import { useResolvedDefaultScope } from '@/features/home/hooks/useResolvedDefaultScope';
 import { useSubjects } from '@/features/home/hooks/useSubjects';
 import { useYearFilter } from '@/features/home/hooks/useYearFilter';
-import { writeStoredFaculty } from '@/features/home/utils/storedFaculty';
+import { publishCurrentFaculty } from '@/features/home/utils/currentFaculty';
 import type { FilterOptions } from '@/features/home/types/filter';
 import { DEFAULT_PLAN_YEAR } from '@/features/home/constants/filter';
 
-function SubjectsView() {
+type Props = {
+  /** Section content from the page (heading, sponsors), shown between the hero and the filters. */
+  children?: ReactNode;
+};
+
+function SubjectsView({ children }: Props) {
   const { defaultScope, scopeError, scopeReady } = useResolvedDefaultScope();
   const filterState = useFilterState(defaultScope);
 
@@ -54,18 +59,20 @@ function SubjectsView() {
     }
   }, [planOptions]);
 
-  // Solo se persiste la facultad que el usuario elige a mano (no la de arranque),
-  // así el que nunca cambió de facultad conserva su carrera por defecto al volver.
-  const handleFacultyChange = useCallback(
-    (id: string) => {
-      commitFilter('facultyId', id);
-      if (id) writeStoredFaculty({ universityId, facultyId: id });
-    },
-    [commitFilter, universityId],
+  const currentFaculty = useMemo(
+    () => faculties.find((f) => f.id === facultyId) ?? null,
+    [faculties, facultyId],
   );
 
-  // The picker already stored the choice. Re-confirming the applied faculty
-  // keeps the rest of the scope (e.g. the default career) instead of resetting it.
+  // The header chip lives in another island: it reads the faculty from here.
+  useEffect(() => {
+    publishCurrentFaculty(currentFaculty);
+  }, [currentFaculty]);
+  useEffect(() => () => publishCurrentFaculty(null), []);
+
+  // The picker already stored the choice. A new faculty resets career, plan
+  // and year (useFilterState cascades them). Re-confirming the applied one
+  // keeps the rest of the scope (e.g. the default career).
   const handleFacultyPicked = useCallback(
     (id: string) => {
       if (id !== facultyId) commitFilter('facultyId', id);
@@ -111,12 +118,14 @@ function SubjectsView() {
         currentFacultyId={facultyId}
         onSelect={handleFacultyPicked}
       />
-      <FacultySelector
-        options={options.faculties}
-        value={facultyId}
-        onChange={handleFacultyChange}
-        loading={options.loadingFaculties}
+      <FacultyHero
+        faculty={currentFaculty}
+        loading={
+          !scopeError &&
+          (!scopeReady || loadingFaculties || (Boolean(universityId) && faculties.length === 0))
+        }
       />
+      {children}
       <FilterBar
         applied={filterState.applied}
         commitFilter={filterState.commitFilter}

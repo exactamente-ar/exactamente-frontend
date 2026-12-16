@@ -1,6 +1,7 @@
 import type { Subject } from '@/features/home/types/subjects';
 import type { ResourceFetch, StringResource } from '@/features/resource/types/resource';
 import type { PublicUser } from '@/features/auth/types/auth';
+import type { ApiFaculty, ApiFacultyLinkSectionList } from '@/shared/types/contract';
 
 // Backend types
 type BackendCareer = {
@@ -14,14 +15,6 @@ type BackendCareer = {
 
 type BackendUniversity = {
   id: string;
-  name: string;
-  shortName: string;
-  createdAt: string;
-};
-
-type BackendFaculty = {
-  id: string;
-  universityId: string;
   name: string;
   shortName: string;
   createdAt: string;
@@ -43,6 +36,21 @@ export type Faculty = {
   id: string;
   name: string;
   shortName: string;
+  /** Public R2 URL, or null when the faculty has no image yet. */
+  imageUrl: string | null;
+  description: string | null;
+};
+
+export type FacultyLink = {
+  id: string;
+  label: string;
+  url: string;
+};
+
+export type FacultyLinkSection = {
+  id: string;
+  name: string;
+  links: FacultyLink[];
 };
 
 export type CareerPlan = {
@@ -176,6 +184,18 @@ export function mapSubject(backend: BackendSubject): Subject {
   };
 }
 
+export function mapFaculty(backend: ApiFaculty): Faculty {
+  const description = backend.description?.trim() ? backend.description : null;
+  return {
+    id: backend.id,
+    name: backend.name,
+    // The short name is optional in the API; the chip and the dialog need a label.
+    shortName: backend.shortName?.trim() ? backend.shortName : backend.name,
+    imageUrl: backend.imageUrl || null,
+    description,
+  };
+}
+
 export function mapResource(backend: BackendResource): ResourceFetch {
   return {
     id: backend.id,
@@ -253,15 +273,36 @@ export function getFaculties(params: { universityId: string }): Promise<ApiResul
     try {
       const response = await fetch(key);
       if (!response.ok) return { data: [], error: `Request failed with status ${response.status}` };
-      const json: { data: BackendFaculty[] } = await response.json();
+      const json: { data: ApiFaculty[] } = await response.json();
+      return { data: json.data.map(mapFaculty), error: null };
+    } catch (err) {
       return {
-        data: json.data.map(({ id, name, shortName }) => ({ id, name, shortName })),
+        data: [],
+        error: err instanceof Error ? err.message : 'Unknown error fetching faculties',
+      };
+    }
+  });
+}
+
+export function getFacultyLinks(facultyId: string): Promise<ApiResult<FacultyLinkSection[]>> {
+  const key = `${BASE_URL}/api/v1/faculties/${encodeURIComponent(facultyId)}/links`;
+  return withCache(key, async () => {
+    try {
+      const response = await fetch(key);
+      if (!response.ok) return { data: [], error: `Request failed with status ${response.status}` };
+      const json: ApiFacultyLinkSectionList = await response.json();
+      return {
+        data: json.data.map((section) => ({
+          id: section.id,
+          name: section.name,
+          links: section.links.map(({ id, label, url }) => ({ id, label, url })),
+        })),
         error: null,
       };
     } catch (err) {
       return {
         data: [],
-        error: err instanceof Error ? err.message : 'Unknown error fetching faculties',
+        error: err instanceof Error ? err.message : 'Unknown error fetching faculty links',
       };
     }
   });

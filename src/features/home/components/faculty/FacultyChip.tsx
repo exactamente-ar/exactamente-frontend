@@ -1,0 +1,94 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { ChevronDown, GraduationCap } from 'lucide-react';
+import { getFaculties, type Faculty } from '@/shared/services/api';
+import { getCurrentFaculty, subscribeCurrentFaculty } from '@/features/home/utils/currentFaculty';
+import { openFacultyChange } from '@/features/home/utils/facultyDialogEvents';
+import { readStoredFaculty } from '@/features/home/utils/storedFaculty';
+
+const getNoFaculty = () => null;
+
+/**
+ * The faculty the user picked last time, for pages other than the home. The
+ * home publishes its own faculty, which always wins over this one.
+ */
+function useStoredFacultyDetails(enabled: boolean): Faculty | null {
+  const [faculty, setFaculty] = useState<Faculty | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const stored = readStoredFaculty();
+    if (!stored) return;
+    let cancelled = false;
+    getFaculties({ universityId: stored.universityId }).then((result) => {
+      if (cancelled || result.error !== null) return;
+      setFaculty(result.data.find((f) => f.id === stored.facultyId) ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled]);
+
+  return faculty;
+}
+
+/**
+ * Header chip with the current faculty ("Exactas ▾").
+ *
+ * On the home it opens the change-faculty dialog, which only the home mounts.
+ * Elsewhere it links to the home, where the hero and this same chip can change
+ * it: mounting the picker on every page would mean loading the faculties and
+ * the dialog everywhere just for this button.
+ */
+function FacultyChip() {
+  const homeFaculty = useSyncExternalStore(
+    subscribeCurrentFaculty,
+    getCurrentFaculty,
+    getNoFaculty,
+  );
+  const storedFaculty = useStoredFacultyDetails(homeFaculty === null);
+  const faculty = homeFaculty ?? storedFaculty;
+
+  if (!faculty) return null;
+
+  const className =
+    'inline-flex min-h-9 max-w-40 flex-none items-center gap-2 rounded-full border border-white/15 bg-white/5 py-1 pr-3 pl-1 text-[13px] font-semibold text-foreground transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-sm';
+  const content = (
+    <>
+      <span className='flex size-[22px] flex-none items-center justify-center overflow-hidden rounded-full border border-white/20 bg-[#1c1c20] text-foreground-muted sm:size-6'>
+        {faculty.imageUrl ? (
+          <img src={faculty.imageUrl} alt='' className='h-full w-full object-cover' />
+        ) : (
+          <GraduationCap aria-hidden='true' className='size-3.5' />
+        )}
+      </span>
+      <span className='truncate'>{faculty.shortName}</span>
+      <ChevronDown aria-hidden='true' className='size-3.5 flex-none' strokeWidth={2.2} />
+    </>
+  );
+
+  return (
+    <div className='flex min-w-0 items-center gap-2.5 sm:gap-3.5'>
+      <span aria-hidden='true' className='h-6 w-px flex-none bg-white/20' />
+      {homeFaculty ? (
+        <button
+          type='button'
+          onClick={openFacultyChange}
+          aria-label={`Facultad actual: ${faculty.name}. Cambiar de facultad`}
+          className={className}
+        >
+          {content}
+        </button>
+      ) : (
+        <a
+          href='/'
+          aria-label={`Facultad actual: ${faculty.name}. Ir al inicio para cambiarla`}
+          className={className}
+        >
+          {content}
+        </a>
+      )}
+    </div>
+  );
+}
+
+export default FacultyChip;

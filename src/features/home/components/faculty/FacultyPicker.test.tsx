@@ -6,8 +6,20 @@ import { openFacultyChange } from '@/features/home/utils/facultyDialogEvents';
 import { STORED_FACULTY_KEY, writeStoredFaculty } from '@/features/home/utils/storedFaculty';
 
 const faculties = [
-  { id: 'f1', name: 'Facultad de Ciencias Exactas', shortName: 'Exactas' },
-  { id: 'f2', name: 'Facultad de Ingeniería', shortName: 'Ingeniería' },
+  {
+    id: 'f1',
+    name: 'Facultad de Ciencias Exactas',
+    shortName: 'Exactas',
+    imageUrl: null,
+    description: null,
+  },
+  {
+    id: 'f2',
+    name: 'Facultad de Ingeniería',
+    shortName: 'Ingeniería',
+    imageUrl: null,
+    description: null,
+  },
 ];
 
 const renderPicker = (props: Partial<React.ComponentProps<typeof FacultyPicker>> = {}) =>

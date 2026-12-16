@@ -5,14 +5,19 @@ import SubjectsView from './SubjectsView';
 ---
 
 <ContainerSection id='subjects' className='py-30 relative'>
-  <div class='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
-    <h1 class='text-xl font-bold text-foreground sm:text-3xl text-center md:text-left'>
-      Explora las Materias de
-      <span class='gradient-text'> tu Carrera </span>
-    </h1>
-    <SponsorsStrip />
-  </div>
-  <SubjectsView client:load />
+  {/* The faculty hero (inside the island) owns the page h1, so this heading is an h2. */}
+  <SubjectsView client:load>
+    <div
+      id='materias'
+      class='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8 scroll-mt-28'
+    >
+      <h2 class='text-xl font-bold text-foreground sm:text-3xl text-center md:text-left'>
+        Explora las Materias de
+        <span class='gradient-text'> tu Carrera </span>
+      </h2>
+      <SponsorsStrip />
+    </div>
+  </SubjectsView>
   {/* Link plano para los crawlers que no ejecutan JS y no ven el listado de la isla. */}
   <p class='mt-10 text-center'>
     <a

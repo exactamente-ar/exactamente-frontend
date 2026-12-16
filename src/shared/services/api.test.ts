@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RESOURCE_TYPE_MAP, mapResource, mapSubject } from './api';
+import { RESOURCE_TYPE_MAP, mapFaculty, mapResource, mapSubject } from './api';
 
 // Mínimo viable de un BackendSubject; cada test pisa solo lo que le importa.
 function backendSubject(overrides: Record<string, unknown> = {}) {
@@ -252,5 +252,111 @@ describe('getAllSubjects', () => {
 
     expect(result.error).toBe('network down');
     expect(result.data).toEqual([]);
+  });
+});
+
+function backendFaculty(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'f1',
+    universityId: 'u1',
+    name: 'Facultad de Ciencias Exactas',
+    shortName: 'Exactas',
+    slug: 'exactas',
+    imageUrl: 'https://files.test/exactas.webp',
+    description: 'Sistemas, Matemática y Física.',
+    createdAt: '2026-01-01',
+    ...overrides,
+  };
+}
+
+describe('mapFaculty', () => {
+  it('keeps the fields the hero needs', () => {
+    expect(mapFaculty(backendFaculty())).toEqual({
+      id: 'f1',
+      name: 'Facultad de Ciencias Exactas',
+      shortName: 'Exactas',
+      imageUrl: 'https://files.test/exactas.webp',
+      description: 'Sistemas, Matemática y Física.',
+    });
+  });
+
+  it('falls back to the name when the faculty has no short name', () => {
+    expect(mapFaculty(backendFaculty({ shortName: null })).shortName).toBe(
+      'Facultad de Ciencias Exactas',
+    );
+  });
+
+  it('treats a blank description as missing', () => {
+    expect(mapFaculty(backendFaculty({ description: '   ' })).description).toBeNull();
+  });
+});
+
+describe('getFacultyLinks', () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function loadGetFacultyLinks() {
+    const mod = await import('./api');
+    return mod.getFacultyLinks;
+  }
+
+  it('asks for the faculty links and keeps sections with their links in order', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: [
+          {
+            id: 's1',
+            facultyId: 'f1',
+            name: 'Trámites',
+            createdAt: '2026-01-01',
+            links: [
+              {
+                id: 'l1',
+                sectionId: 's1',
+                label: 'SIU Guaraní',
+                url: 'https://guarani.test',
+                createdAt: '2026-01-01',
+              },
+            ],
+          },
+        ],
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const getFacultyLinks = await loadGetFacultyLinks();
+
+    const result = await getFacultyLinks('f1');
+
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/api\/v1\/faculties\/f1\/links$/);
+    expect(result).toEqual({
+      data: [
+        {
+          id: 's1',
+          name: 'Trámites',
+          links: [{ id: 'l1', label: 'SIU Guaraní', url: 'https://guarani.test' }],
+        },
+      ],
+      error: null,
+    });
+  });
+
+  it('returns an error instead of throwing when the request fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) }),
+    );
+    const getFacultyLinks = await loadGetFacultyLinks();
+
+    expect(await getFacultyLinks('nope')).toEqual({
+      data: [],
+      error: 'Request failed with status 404',
+    });
   });
 });
