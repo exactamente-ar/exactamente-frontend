@@ -76,6 +76,44 @@ describe('buildFilterSearchParams', () => {
 });
 
 describe('useFilterState', () => {
+  // The home island is server-rendered without URL or localStorage. If the
+  // first client render read them, hydration would keep the server's DOM
+  // (e.g. filters left `disabled`) while React believes they are enabled.
+  it('renders the server state first and applies the stored faculty after mount', () => {
+    window.localStorage.setItem(
+      'exactamente:selectedFaculty:v1',
+      JSON.stringify({ universityId: 'uStored', facultyId: 'fStored' }),
+    );
+    const renders: AppliedFilters[] = [];
+    try {
+      const { result } = renderHook(() => {
+        const state = useFilterState(null);
+        renders.push(state.applied);
+        return state;
+      });
+      expect(renders[0]).toEqual(EMPTY);
+      expect(result.current.applied.facultyId).toBe('fStored');
+    } finally {
+      window.localStorage.removeItem('exactamente:selectedFaculty:v1');
+    }
+  });
+
+  it('renders the server state first and applies the URL after mount', () => {
+    setUrl('?university=uUrl&faculty=fUrl&q=algebra');
+    const renders: AppliedFilters[] = [];
+    const { result } = renderHook(() => {
+      const state = useFilterState(null);
+      renders.push(state.applied);
+      return state;
+    });
+    expect(renders[0]).toEqual(EMPTY);
+    expect(result.current.applied).toMatchObject({
+      universityId: 'uUrl',
+      facultyId: 'fUrl',
+      search: 'algebra',
+    });
+  });
+
   it('cambiar de facultad limpia carrera/plan/año en cascada', () => {
     const { result } = renderHook(() => useFilterState(null));
 
