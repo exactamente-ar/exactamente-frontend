@@ -48,7 +48,7 @@ describe('FacultyChip', () => {
     render(<FacultyChip />);
 
     const chip = screen.getByRole('button', {
-      name: 'Facultad actual: Facultad de Ciencias Exactas. Cambiar de facultad',
+      name: 'Cambiar de facultad (actual: Exactas)',
     });
     expect(chip).toHaveTextContent('Exactas');
     // The chip icon is the logo, never the hero background photo.
@@ -68,7 +68,7 @@ describe('FacultyChip', () => {
     act(() => publishCurrentFaculty(ingenieria));
 
     expect(
-      screen.getByRole('button', { name: /Facultad actual: Facultad de Ingeniería/ }),
+      screen.getByRole('button', { name: 'Cambiar de facultad (actual: Ingeniería)' }),
     ).toHaveTextContent('Ingeniería');
     // No logo: placeholder icon, even though the faculty has a background photo.
     expect(screen.getByRole('button').querySelector('img')).toBeNull();
@@ -93,7 +93,7 @@ describe('FacultyChip', () => {
     render(<FacultyChip />);
 
     const link = await screen.findByRole('link', {
-      name: 'Facultad actual: Facultad de Ingeniería. Ir al inicio para cambiarla',
+      name: 'Ir al inicio (facultad: Ingeniería)',
     });
     expect(link).toHaveAttribute('href', '/');
     expect(link).toHaveTextContent('Ingeniería');
