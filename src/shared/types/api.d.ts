@@ -160,6 +160,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/faculties/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Links de la facultad, agrupados por sección
+         * @description Secciones en orden de creación, cada una con sus links en orden de creación. No pagina. Una facultad sin secciones devuelve `{ data: [] }`.
+         */
+        get: operations["getApiV1FacultiesByIdLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/careers": {
         parameters: {
             query?: never;
@@ -495,7 +515,7 @@ export interface paths {
         post?: never;
         /**
          * Eliminar facultad
-         * @description Falla con 409 si tiene carreras.
+         * @description Falla con 409 si tiene carreras o secciones de links.
          */
         delete: operations["deleteApiV1AdminFacultiesById"];
         options?: never;
@@ -744,6 +764,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/faculties/{id}/link-sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear sección de links de una facultad */
+        post: operations["postApiV1AdminFacultiesByIdLinkSections"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/faculty-link-sections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar sección de links
+         * @description Falla con 409 si la sección todavía tiene links: hay que borrarlos primero.
+         */
+        delete: operations["deleteApiV1AdminFacultyLinkSectionsById"];
+        options?: never;
+        head?: never;
+        /** Renombrar sección de links */
+        patch: operations["patchApiV1AdminFacultyLinkSectionsById"];
+        trace?: never;
+    };
+    "/api/v1/admin/faculty-link-sections/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crear link en una sección
+         * @description La URL tiene que ser `http` o `https`.
+         */
+        post: operations["postApiV1AdminFacultyLinkSectionsByIdLinks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/faculty-links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Eliminar link */
+        delete: operations["deleteApiV1AdminFacultyLinksById"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar link
+         * @description Cambia `label` y/o `url` (`http` o `https`). Hace falta al menos uno.
+         */
+        patch: operations["patchApiV1AdminFacultyLinksById"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -792,6 +891,35 @@ export interface components {
             year: number;
             /** Format: date-time */
             createdAt: string;
+        };
+        FacultyLink: {
+            id: string;
+            sectionId: string;
+            /** @description Texto visible del link */
+            label: string;
+            /** @description Siempre http o https: la API rechaza otros esquemas */
+            url: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FacultyLinkSection: {
+            id: string;
+            facultyId: string;
+            /** @description Ej: "Trámites" */
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FacultyLinkSectionList: {
+            data: {
+                id: string;
+                facultyId: string;
+                /** @description Ej: "Trámites" */
+                name: string;
+                /** Format: date-time */
+                createdAt: string;
+                links: components["schemas"]["FacultyLink"][];
+            }[];
         };
         Subject: {
             id: string;
@@ -1416,6 +1544,49 @@ export interface operations {
                         total: number;
                         page: number;
                         totalPages: number;
+                    };
+                };
+            };
+        };
+    };
+    getApiV1FacultiesByIdLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Secciones con sus links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            facultyId: string;
+                            /** @description Ej: "Trámites" */
+                            name: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            links: components["schemas"]["FacultyLink"][];
+                        }[];
+                    };
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
                     };
                 };
             };
@@ -4533,6 +4704,438 @@ export interface operations {
             };
             /** @description Rol insuficiente */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    postApiV1AdminFacultiesByIdLinkSections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sección creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        facultyId: string;
+                        /** @description Ej: "Trámites" */
+                        name: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Validación fallida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Sin token o token inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteApiV1AdminFacultyLinkSectionsById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Eliminada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin token o token inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Conflicto de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    patchApiV1AdminFacultyLinkSectionsById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sección renombrada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        facultyId: string;
+                        /** @description Ej: "Trámites" */
+                        name: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Validación fallida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Sin token o token inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    postApiV1AdminFacultyLinkSectionsByIdLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Link creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sectionId: string;
+                        /** @description Texto visible del link */
+                        label: string;
+                        /** @description Siempre http o https: la API rechaza otros esquemas */
+                        url: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Validación fallida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Sin token o token inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteApiV1AdminFacultyLinksById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Eliminado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin token o token inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    patchApiV1AdminFacultyLinksById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Link editado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sectionId: string;
+                        /** @description Texto visible del link */
+                        label: string;
+                        /** @description Siempre http o https: la API rechaza otros esquemas */
+                        url: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Validación fallida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Sin token o token inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
