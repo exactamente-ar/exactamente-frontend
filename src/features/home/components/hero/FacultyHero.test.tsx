@@ -57,20 +57,68 @@ describe('FacultyHero', () => {
     const images = container.querySelectorAll('img');
     expect([...images].every((img) => img.getAttribute('src') === exactas.imageUrl)).toBe(true);
     expect(images.length).toBeGreaterThan(0);
-    await screen.findByText('SIU Guaraní');
+    await screen.findByRole('button', { name: /Trámites/ });
   });
 
-  it('groups the links by section and opens each one in a new tab, saying so', async () => {
+  it('shows each link section collapsed, with its name and link count', async () => {
     render(<FacultyHero faculty={exactas} loading={false} />);
 
     const linksRegion = await screen.findByRole('region', { name: 'Links de la facultad' });
-    const tramites = within(linksRegion).getByRole('heading', { level: 3, name: 'Trámites' });
-    expect(tramites).toBeInTheDocument();
-    expect(
-      within(linksRegion).getByRole('heading', { level: 3, name: 'Comunidad' }),
-    ).toBeInTheDocument();
+    const tramites = within(linksRegion).getByRole('button', { name: 'Trámites (2 links)' });
+    const comunidad = within(linksRegion).getByRole('button', { name: 'Comunidad (1 link)' });
 
-    const guarani = within(linksRegion).getByRole('link', { name: /SIU Guaraní/ });
+    expect(tramites).toHaveTextContent('Trámites· 2');
+    expect(tramites).toHaveAttribute('aria-expanded', 'false');
+    expect(comunidad).toHaveAttribute('aria-expanded', 'false');
+    expect(within(linksRegion).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('expands and collapses a section, and several can be open at once', async () => {
+    const user = userEvent.setup();
+    render(<FacultyHero faculty={exactas} loading={false} />);
+
+    const tramites = await screen.findByRole('button', { name: /Trámites/ });
+    const comunidad = screen.getByRole('button', { name: /Comunidad/ });
+    const linksRegion = screen.getByRole('region', { name: 'Links de la facultad' });
+    const panel = document.getElementById(tramites.getAttribute('aria-controls') ?? '');
+    expect(panel).not.toBeNull();
+    expect(panel).not.toBeVisible();
+
+    await user.click(tramites);
+    expect(tramites).toHaveAttribute('aria-expanded', 'true');
+    expect(panel).toBeVisible();
+    expect(within(linksRegion).getAllByRole('link')).toHaveLength(2);
+
+    await user.click(comunidad);
+    expect(tramites).toHaveAttribute('aria-expanded', 'true');
+    expect(comunidad).toHaveAttribute('aria-expanded', 'true');
+    expect(within(linksRegion).getAllByRole('link')).toHaveLength(3);
+
+    await user.click(tramites);
+    expect(tramites).toHaveAttribute('aria-expanded', 'false');
+    expect(panel).not.toBeVisible();
+    expect(within(linksRegion).getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('toggles a section from the keyboard', async () => {
+    const user = userEvent.setup();
+    render(<FacultyHero faculty={exactas} loading={false} />);
+
+    const tramites = await screen.findByRole('button', { name: /Trámites/ });
+    tramites.focus();
+    await user.keyboard('{Enter}');
+    expect(tramites).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard(' ');
+    expect(tramites).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens each link in a new tab, saying so to screen readers', async () => {
+    const user = userEvent.setup();
+    render(<FacultyHero faculty={exactas} loading={false} />);
+
+    await user.click(await screen.findByRole('button', { name: /Trámites/ }));
+
+    const guarani = screen.getByRole('link', { name: /SIU Guaraní/ });
     expect(guarani).toHaveAttribute('href', 'https://guarani.test');
     expect(guarani).toHaveAttribute('target', '_blank');
     expect(guarani).toHaveAttribute('rel', 'noopener noreferrer');
@@ -134,7 +182,7 @@ describe('FacultyHero', () => {
 
   it('fetches the links of the new faculty when it changes', async () => {
     const { rerender } = render(<FacultyHero faculty={exactas} loading={false} />);
-    await screen.findByText('SIU Guaraní');
+    await screen.findByRole('button', { name: /Trámites/ });
 
     vi.mocked(getFacultyLinks).mockResolvedValue(ok([]));
     rerender(
@@ -146,7 +194,9 @@ describe('FacultyHero', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: /Ingeniería/ })).toBeInTheDocument();
     await waitFor(() => expect(getFacultyLinks).toHaveBeenLastCalledWith('f2'));
-    await waitFor(() => expect(screen.queryByText('SIU Guaraní')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Trámites/ })).not.toBeInTheDocument(),
+    );
   });
 
   it('while the faculty loads shows a busy placeholder, and nothing if it never arrives', () => {

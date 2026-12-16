@@ -1,5 +1,5 @@
-import { useId } from 'react';
-import { ArrowLeftRight, ArrowUpRight, GraduationCap, Search } from 'lucide-react';
+import { useId, useState } from 'react';
+import { ArrowLeftRight, ArrowUpRight, ChevronDown, GraduationCap, Search } from 'lucide-react';
 import { useFacultyLinks } from '@/features/home/hooks/useFacultyLinks';
 import { openFacultyChange } from '@/features/home/utils/facultyDialogEvents';
 import { splitFacultyName } from '@/features/home/utils/facultyName';
@@ -138,36 +138,68 @@ function FacultyLinks({ sections }: { sections: FacultyLinkSection[] }) {
       >
         Links de la facultad
       </h2>
-      <div className='grid grid-cols-1 gap-[22px] md:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] md:gap-x-10 md:gap-y-2'>
+      {/* items-start: opening one section must not stretch its neighbours in the row. */}
+      <ul className='grid grid-cols-1 items-start gap-2 md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:gap-3'>
         {sections.map((section) => (
-          <div key={section.id} className='md:border-t md:border-white/12 md:pt-3.5'>
-            <h3 className='mb-1 text-base font-semibold text-foreground md:mb-1.5'>
-              {section.name}
-            </h3>
-            <ul>
-              {section.links.map((link) => (
-                <li key={link.id}>
-                  <a
-                    href={link.url}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    className='flex min-h-11 items-center justify-between gap-2.5 border-b border-white/6 text-[15px] text-foreground-secondary transition-colors hover:text-white md:-mx-3 md:rounded-[10px] md:border-b-0 md:px-3 md:py-2.5 md:hover:bg-white/5'
-                  >
-                    <span>
-                      {link.label} <span className='sr-only'>(se abre en una pestaña nueva)</span>
-                    </span>
-                    <ArrowUpRight
-                      aria-hidden='true'
-                      className='size-3.5 flex-none text-foreground-muted'
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <li key={section.id}>
+            <LinkSection section={section} />
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
+  );
+}
+
+/**
+ * One section as a disclosure: a native button (aria-expanded/aria-controls)
+ * rather than <details>, so the open state is ours to style and test and the
+ * summary marker quirks across browsers don't apply. Starts collapsed.
+ */
+function LinkSection({ section }: { section: FacultyLinkSection }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const count = section.links.length;
+
+  return (
+    <div className='rounded-xl border border-white/10 bg-zinc-950/60'>
+      <button
+        type='button'
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+        className='flex min-h-11 w-full items-center gap-2 rounded-xl px-4 py-2.5 text-left text-[15px] font-semibold text-foreground transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+      >
+        <span className='min-w-0 truncate'>{section.name}</span>
+        <span aria-hidden='true' className='flex-none font-normal text-foreground-muted'>
+          · {count}
+        </span>{' '}
+        <span className='sr-only'>({count === 1 ? '1 link' : `${count} links`})</span>
+        <ChevronDown
+          aria-hidden='true'
+          className={`ml-auto size-4 flex-none text-foreground-muted motion-safe:transition-transform motion-safe:duration-200 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      <ul id={panelId} hidden={!open} className='px-4 pb-2'>
+        {section.links.map((link) => (
+          <li key={link.id}>
+            <a
+              href={link.url}
+              target='_blank'
+              rel='noopener noreferrer'
+              className='-mx-2 flex min-h-11 items-center justify-between gap-2.5 rounded-lg px-2 text-[15px] text-foreground-secondary transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+            >
+              <span>
+                {link.label} <span className='sr-only'>(se abre en una pestaña nueva)</span>
+              </span>
+              <ArrowUpRight
+                aria-hidden='true'
+                className='size-3.5 flex-none text-foreground-muted'
+              />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
