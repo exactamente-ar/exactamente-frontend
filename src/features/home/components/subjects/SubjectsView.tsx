@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import FilterBar from './FilterBar';
 import FacultySelector from './FacultySelector';
+import FacultyPicker from '@/features/home/components/faculty/FacultyPicker';
 import ListOfSubjects from './ListOfSubjects';
 import { useFilterState, buildFilterSearchParams } from '@/features/home/hooks/useFilterState';
 import { useFilterOptions } from '@/features/home/hooks/useFilterOptions';
@@ -22,6 +23,7 @@ function SubjectsView() {
   );
 
   const {
+    faculties,
     universityOptions,
     facultyOptions,
     careerOptions,
@@ -62,6 +64,15 @@ function SubjectsView() {
     [commitFilter, universityId],
   );
 
+  // The picker already stored the choice. Re-confirming the applied faculty
+  // keeps the rest of the scope (e.g. the default career) instead of resetting it.
+  const handleFacultyPicked = useCallback(
+    (id: string) => {
+      if (id !== facultyId) commitFilter('facultyId', id);
+    },
+    [commitFilter, facultyId],
+  );
+
   const homeQuery = useMemo(
     () => buildFilterSearchParams(filterState.applied).toString(),
     [filterState.applied],
@@ -94,6 +105,12 @@ function SubjectsView() {
 
   return (
     <>
+      <FacultyPicker
+        universityId={universityId}
+        faculties={faculties}
+        currentFacultyId={facultyId}
+        onSelect={handleFacultyPicked}
+      />
       <FacultySelector
         options={options.faculties}
         value={facultyId}
