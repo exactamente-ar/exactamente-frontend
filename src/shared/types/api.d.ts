@@ -547,6 +547,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/faculties/{id}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Subir logo de la facultad
+         * @description `multipart/form-data` con el campo `file`. Acepta image/jpeg, image/png, image/webp, hasta 2MB. Reemplaza el logo anterior y lo borra de R2.
+         */
+        post: operations["postApiV1AdminFacultiesByIdLogo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/careers": {
         parameters: {
             query?: never;
@@ -865,8 +885,10 @@ export interface components {
             shortName: string | null;
             /** @description Único dentro de su universidad */
             slug: string;
-            /** @description URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image */
+            /** @description Foto de fondo del hero, URL pública en R2. Se sube con POST /admin/faculties/{id}/image */
             imageUrl: string | null;
+            /** @description Logo para el círculo del hero y el chip del header, URL pública en R2. Se sube con POST /admin/faculties/{id}/logo */
+            logoUrl: string | null;
             /** @description Texto libre, editable desde el panel admin */
             description: string | null;
             /** Format: date-time */
@@ -3040,8 +3062,10 @@ export interface operations {
                         shortName: string | null;
                         /** @description Único dentro de su universidad */
                         slug: string;
-                        /** @description URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image */
+                        /** @description Foto de fondo del hero, URL pública en R2. Se sube con POST /admin/faculties/{id}/image */
                         imageUrl: string | null;
+                        /** @description Logo para el círculo del hero y el chip del header, URL pública en R2. Se sube con POST /admin/faculties/{id}/logo */
+                        logoUrl: string | null;
                         /** @description Texto libre, editable desde el panel admin */
                         description: string | null;
                         /** Format: date-time */
@@ -3111,8 +3135,10 @@ export interface operations {
                         shortName: string | null;
                         /** @description Único dentro de su universidad */
                         slug: string;
-                        /** @description URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image */
+                        /** @description Foto de fondo del hero, URL pública en R2. Se sube con POST /admin/faculties/{id}/image */
                         imageUrl: string | null;
+                        /** @description Logo para el círculo del hero y el chip del header, URL pública en R2. Se sube con POST /admin/faculties/{id}/logo */
+                        logoUrl: string | null;
                         /** @description Texto libre, editable desde el panel admin */
                         description: string | null;
                         /** Format: date-time */
@@ -3250,8 +3276,10 @@ export interface operations {
                         shortName: string | null;
                         /** @description Único dentro de su universidad */
                         slug: string;
-                        /** @description URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image */
+                        /** @description Foto de fondo del hero, URL pública en R2. Se sube con POST /admin/faculties/{id}/image */
                         imageUrl: string | null;
+                        /** @description Logo para el círculo del hero y el chip del header, URL pública en R2. Se sube con POST /admin/faculties/{id}/logo */
+                        logoUrl: string | null;
                         /** @description Texto libre, editable desde el panel admin */
                         description: string | null;
                         /** Format: date-time */
@@ -3333,8 +3361,95 @@ export interface operations {
                         shortName: string | null;
                         /** @description Único dentro de su universidad */
                         slug: string;
-                        /** @description URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image */
+                        /** @description Foto de fondo del hero, URL pública en R2. Se sube con POST /admin/faculties/{id}/image */
                         imageUrl: string | null;
+                        /** @description Logo para el círculo del hero y el chip del header, URL pública en R2. Se sube con POST /admin/faculties/{id}/logo */
+                        logoUrl: string | null;
+                        /** @description Texto libre, editable desde el panel admin */
+                        description: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Validación fallida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Sin token o token inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    postApiV1AdminFacultiesByIdLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Facultad con su nueva logoUrl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        universityId: string;
+                        name: string;
+                        /** @description Ej: "FACET" */
+                        shortName: string | null;
+                        /** @description Único dentro de su universidad */
+                        slug: string;
+                        /** @description Foto de fondo del hero, URL pública en R2. Se sube con POST /admin/faculties/{id}/image */
+                        imageUrl: string | null;
+                        /** @description Logo para el círculo del hero y el chip del header, URL pública en R2. Se sube con POST /admin/faculties/{id}/logo */
+                        logoUrl: string | null;
                         /** @description Texto libre, editable desde el panel admin */
                         description: string | null;
                         /** Format: date-time */
