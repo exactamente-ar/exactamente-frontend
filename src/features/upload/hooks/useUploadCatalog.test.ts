@@ -1,0 +1,219 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import type { Subject } from '@/features/home/types/subjects';
+
+vi.mock('@/shared/services/api', () => ({
+  getFaculties: vi.fn(),
+  getCareers: vi.fn(),
+  getCareerPlans: vi.fn(),
+  getSubjects: vi.fn(),
+}));
+
+import { getCareerPlans, getCareers, getFaculties, getSubjects } from '@/shared/services/api';
+import { useUploadCatalog, type UploadCatalogParams } from './useUploadCatalog';
+
+const mockGetFaculties = vi.mocked(getFaculties);
+const mockGetCareers = vi.mocked(getCareers);
+const mockGetCareerPlans = vi.mocked(getCareerPlans);
+const mockGetSubjects = vi.mocked(getSubjects);
+
+const CAREERS_BY_FACULTY: Record<string, { id: string; name: string; shortName: string }[]> = {
+  exactas: [{ id: 'sistemas', name: 'Ingeniería de Sistemas', shortName: 'SIS' }],
+  economicas: [{ id: 'contador', name: 'Contador Público', shortName: 'CP' }],
+};
+
+function subject(id: string, careerId: string, planId: string): Subject {
+  return {
+    id,
+    title: `Materia ${id}`,
+    shortName: id,
+    description: '',
+    url: `/${id}`,
+    urlMoodle: '',
+    urlPrograma: '',
+    correlatives: [],
+    required: [],
+    quadmester: 1,
+    year: 1,
+    careers: [
+      {
+        careerId,
+        planId,
+        year: 1,
+        quadmester: 1,
+        careerName: '',
+        facultyName: '',
+        universityName: '',
+      },
+    ],
+    resourceCounts: { resumen: 0, parcial: 0, final: 0 },
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockGetFaculties.mockResolvedValue({
+    data: [
+      { id: 'exactas', name: 'Ciencias Exactas', shortName: 'EXA' },
+      { id: 'economicas', name: 'Ciencias Económicas', shortName: 'ECO' },
+    ],
+    error: null,
+  });
+  mockGetCareers.mockImplementation(async (params) => ({
+    data: CAREERS_BY_FACULTY[params?.facultyId ?? ''] ?? [],
+    error: null,
+  }));
+  mockGetCareerPlans.mockImplementation(async (careerId) => ({
+    data: [
+      { id: `${careerId}-2011`, careerId, name: 'Plan 2011', year: 2011 },
+      { id: `${careerId}-2024`, careerId, name: 'Plan 2024', year: 2024 },
+    ],
+    error: null,
+  }));
+  mockGetSubjects.mockImplementation(async (params) => {
+    const careerId = params?.careerId ?? '';
+    return {
+      data: [
+        subject('s-viejo', careerId, `${careerId}-2011`),
+        subject('s-nuevo', careerId, `${careerId}-2024`),
+      ],
+      error: null,
+    };
+  });
+});
+
+const BASE: UploadCatalogParams = {
+  universityId: 'unicen',
+  facultyId: '',
+  careerId: '',
+  planId: '',
+  onAutoSelectPlan: () => {},
+};
+
+describe('useUploadCatalog — cascada facultad → carrera → plan → materia', () => {
+  it('carga las facultades de la universidad actual', async () => {
+    const { result } = renderHook(() => useUploadCatalog(BASE));
+
+    await waitFor(() =>
+      expect(result.current.faculties).toEqual([
+        { value: 'exactas', label: 'Ciencias Exactas' },
+        { value: 'economicas', label: 'Ciencias Económicas' },
+      ]),
+    );
+    expect(mockGetFaculties).toHaveBeenCalledWith({ universityId: 'unicen' });
+  });
+
+  it('sin facultad no ofrece carreras', async () => {
+    const { result } = renderHook(() => useUploadCatalog(BASE));
+
+    await waitFor(() => expect(result.current.faculties).toHaveLength(2));
+    expect(result.current.careers).toEqual([]);
+    expect(mockGetCareers).not.toHaveBeenCalled();
+  });
+
+  it('las carreras son solo las de la facultad elegida', async () => {
+    const { result } = renderHook(() => useUploadCatalog({ ...BASE, facultyId: 'exactas' }));
+
+    await waitFor(() =>
+      expect(result.current.careers).toEqual([
+        { value: 'sistemas', label: 'Ingeniería de Sistemas' },
+      ]),
+    );
+    expect(mockGetCareers).toHaveBeenCalledWith({ facultyId: 'exactas' });
+  });
+
+  it('al cambiar de facultad recarga las carreras de la nueva', async () => {
+    const { result, rerender } = renderHook((p: UploadCatalogParams) => useUploadCatalog(p), {
+      initialProps: { ...BASE, facultyId: 'exactas' },
+    });
+    await waitFor(() => expect(result.current.careers[0]?.value).toBe('sistemas'));
+
+    rerender({ ...BASE, facultyId: 'economicas' });
+
+    await waitFor(() =>
+      expect(result.current.careers).toEqual([{ value: 'contador', label: 'Contador Público' }]),
+    );
+  });
+
+  it('con carrera elegida carga sus planes y autoselecciona el plan por defecto', async () => {
+    const onAutoSelectPlan = vi.fn();
+    const { result } = renderHook(() =>
+      useUploadCatalog({ ...BASE, facultyId: 'exactas', careerId: 'sistemas', onAutoSelectPlan }),
+    );
+
+    await waitFor(() => expect(result.current.plans).toHaveLength(2));
+    expect(mockGetCareerPlans).toHaveBeenCalledWith('sistemas');
+    expect(onAutoSelectPlan).toHaveBeenCalledWith('sistemas-2024');
+  });
+
+  it('no autoselecciona plan si ya hay uno elegido', async () => {
+    const onAutoSelectPlan = vi.fn();
+    const { result } = renderHook(() =>
+      useUploadCatalog({
+        ...BASE,
+        facultyId: 'exactas',
+        careerId: 'sistemas',
+        planId: 'sistemas-2011',
+        onAutoSelectPlan,
+      }),
+    );
+
+    await waitFor(() => expect(result.current.plans).toHaveLength(2));
+    expect(onAutoSelectPlan).not.toHaveBeenCalled();
+  });
+
+  it('las materias son las del plan elegido', async () => {
+    const { result } = renderHook(() =>
+      useUploadCatalog({
+        ...BASE,
+        facultyId: 'exactas',
+        careerId: 'sistemas',
+        planId: 'sistemas-2011',
+      }),
+    );
+
+    await waitFor(() =>
+      expect(result.current.subjects).toEqual([{ value: 's-viejo', label: 'Materia s-viejo' }]),
+    );
+    expect(mockGetSubjects).toHaveBeenCalledWith({ careerId: 'sistemas' });
+  });
+
+  it('al limpiar la carrera (cambio de facultad) se vacían planes y materias', async () => {
+    const { result, rerender } = renderHook((p: UploadCatalogParams) => useUploadCatalog(p), {
+      initialProps: {
+        ...BASE,
+        facultyId: 'exactas',
+        careerId: 'sistemas',
+        planId: 'sistemas-2011',
+      },
+    });
+    await waitFor(() => expect(result.current.subjects).toHaveLength(1));
+
+    rerender({ ...BASE, facultyId: 'economicas' });
+
+    await waitFor(() => expect(result.current.plans).toEqual([]));
+    expect(result.current.subjects).toEqual([]);
+  });
+
+  it('una respuesta tardía de la facultad anterior no pisa las carreras de la nueva', async () => {
+    let resolveExactas!: (v: Awaited<ReturnType<typeof getCareers>>) => void;
+    mockGetCareers.mockImplementation((params) => {
+      if (params?.facultyId === 'exactas') {
+        return new Promise((resolve) => {
+          resolveExactas = resolve;
+        });
+      }
+      return Promise.resolve({ data: CAREERS_BY_FACULTY.economicas, error: null });
+    });
+    const { result, rerender } = renderHook((p: UploadCatalogParams) => useUploadCatalog(p), {
+      initialProps: { ...BASE, facultyId: 'exactas' },
+    });
+
+    rerender({ ...BASE, facultyId: 'economicas' });
+    await waitFor(() => expect(result.current.careers[0]?.value).toBe('contador'));
+    resolveExactas({ data: CAREERS_BY_FACULTY.exactas, error: null });
+
+    await new Promise((r) => setTimeout(r, 0));
+    expect(result.current.careers).toEqual([{ value: 'contador', label: 'Contador Público' }]);
+  });
+});
