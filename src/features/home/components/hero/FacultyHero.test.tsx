@@ -139,6 +139,30 @@ describe('FacultyHero', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
   });
 
+  // Without it, the links block pops in under the hero and pushes the page down.
+  it('reserves the links space while they load, and drops it once they arrive', async () => {
+    let resolve!: (value: ReturnType<typeof ok<typeof sections>>) => void;
+    vi.mocked(getFacultyLinks).mockReturnValue(new Promise((r) => (resolve = r)));
+    render(<FacultyHero faculty={exactas} loading={false} />);
+
+    const placeholder = screen.getByTestId('faculty-links-loading');
+    expect(placeholder).toHaveAttribute('aria-hidden', 'true');
+
+    resolve(ok(sections));
+    await screen.findByRole('region', { name: 'Links útiles' });
+    expect(screen.queryByTestId('faculty-links-loading')).not.toBeInTheDocument();
+  });
+
+  it('drops the reserved links space when the faculty has none', async () => {
+    vi.mocked(getFacultyLinks).mockResolvedValue(ok([]));
+    render(<FacultyHero faculty={exactas} loading={false} />);
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('faculty-links-loading')).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('region', { name: 'Links útiles' })).not.toBeInTheDocument();
+  });
+
   it('hides the links block when the faculty has no links', async () => {
     vi.mocked(getFacultyLinks).mockResolvedValue(ok([{ id: 's1', name: 'Vacía', links: [] }]));
     render(<FacultyHero faculty={exactas} loading={false} />);

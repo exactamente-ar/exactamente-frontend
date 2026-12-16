@@ -35,7 +35,9 @@ function FacultyHero({ faculty, loading }: Props) {
         data-testid='faculty-hero-loading'
         aria-busy='true'
         aria-label='Cargando facultad'
-        className='mb-12 h-72 animate-pulse rounded-3xl border border-white/10 bg-zinc-900/60'
+        // About the height of a real hero (438px on desktop, depends on the
+        // description below), so the page doesn't jump when it arrives.
+        className='mb-12 h-[440px] animate-pulse rounded-[20px] border border-white/10 bg-zinc-900/60 motion-reduce:animate-none md:rounded-3xl'
       />
     );
   }
@@ -44,7 +46,7 @@ function FacultyHero({ faculty, loading }: Props) {
 
   return (
     <section aria-labelledby={titleId} className='mb-12'>
-      <div className='relative isolate flex flex-col gap-5 overflow-hidden rounded-[20px] border border-white/10 bg-gradient-to-br from-zinc-800/50 to-zinc-950/95 p-5 md:flex-row md:flex-wrap md:items-center md:gap-10 md:rounded-3xl md:p-12'>
+      <div className='relative isolate flex flex-col gap-5 overflow-hidden rounded-[20px] border border-white/10 bg-gradient-to-br from-zinc-800/50 to-zinc-950/95 p-5 md:flex-row md:items-center md:gap-10 md:rounded-3xl md:p-12'>
         {faculty.imageUrl && (
           <>
             <img
@@ -65,7 +67,7 @@ function FacultyHero({ faculty, loading }: Props) {
           {faculty.logoUrl && !logo.broken ? (
             // Logos come on a white background: a light circle with some padding
             // makes that look intentional on the dark site.
-            <div className='size-28 overflow-hidden rounded-full border border-white/15 bg-white p-3 md:size-56 md:p-7 lg:size-[280px] lg:p-9'>
+            <div className='size-28 overflow-hidden rounded-full border border-white/15 bg-white p-3 md:size-44 md:p-6 lg:size-[280px] lg:p-9'>
               <img
                 data-testid='faculty-logo'
                 src={faculty.logoUrl}
@@ -77,7 +79,7 @@ function FacultyHero({ faculty, loading }: Props) {
           ) : (
             <div
               data-testid='faculty-logo-placeholder'
-              className='flex size-28 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-[#1c1c20] text-foreground-muted md:size-56 lg:size-[280px]'
+              className='flex size-28 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-[#1c1c20] text-foreground-muted md:size-44 lg:size-[280px]'
             >
               <GraduationCap aria-hidden='true' className='size-1/3' strokeWidth={1.5} />
             </div>
@@ -141,8 +143,37 @@ function FacultyHero({ faculty, loading }: Props) {
         </div>
       </div>
 
-      {sections.length > 0 && <FacultyLinks sections={sections} />}
+      {sections === null ? (
+        <FacultyLinksLoading />
+      ) : (
+        sections.length > 0 && <FacultyLinks sections={sections} />
+      )}
     </section>
+  );
+}
+
+/**
+ * Keeps the links block's place (heading and a row of menus) while they load,
+ * so the page doesn't jump when they arrive. Most faculties have links.
+ */
+function FacultyLinksLoading() {
+  return (
+    <div
+      data-testid='faculty-links-loading'
+      aria-hidden='true'
+      className='mt-7 px-1 md:mt-8 md:px-2'
+    >
+      <div className='mb-4 h-5 w-28 animate-pulse rounded bg-zinc-800/60 motion-reduce:animate-none' />
+      <div className='flex flex-wrap gap-2 md:gap-3'>
+        {[160, 104, 120].map((width) => (
+          <div
+            key={width}
+            style={{ width }}
+            className='h-11 animate-pulse rounded-xl border border-white/5 bg-zinc-900/60 motion-reduce:animate-none'
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
