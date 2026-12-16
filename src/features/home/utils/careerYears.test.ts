@@ -8,6 +8,7 @@ const career = (careerId: string, planId: string, year: number): SubjectCareer =
   year,
   quadmester: 1,
   careerName: careerId,
+  facultyId: 'exactas',
   facultyName: 'Exactas',
   universityName: 'UNICEN',
 });

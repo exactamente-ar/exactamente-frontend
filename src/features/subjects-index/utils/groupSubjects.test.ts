@@ -9,6 +9,7 @@ function career(overrides: Partial<SubjectCareer> = {}): SubjectCareer {
     year: 1,
     quadmester: 1,
     careerName: 'Ingeniería de Sistemas',
+    facultyId: 'exactas',
     facultyName: 'Facultad de Ciencias Exactas',
     universityName: 'UNICEN',
     ...overrides,

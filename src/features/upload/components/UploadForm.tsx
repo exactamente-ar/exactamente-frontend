@@ -11,6 +11,7 @@ import FilterCombobox from '@/shared/components/FilterCombobox';
 import { GoogleLoginButton } from '@/features/auth/components/GoogleLoginButton';
 import type { FilterOption } from '@/shared/types/filter';
 import type { UploadFormProps } from '../types/form';
+import { saveUploadDraft } from '../utils/uploadDraft';
 
 const toFilterOptions = (items: { value: string; label: string }[]): FilterOption[] =>
   items.map(({ value, label }) => ({ id: value, label }));
@@ -58,6 +59,7 @@ const TOPICS = [
 const UploadForm: React.FC<UploadFormProps> = ({
   formData,
   errors,
+  faculties,
   careers,
   plans,
   subjects,
@@ -65,6 +67,7 @@ const UploadForm: React.FC<UploadFormProps> = ({
   uploading,
   uploadError,
   duplicateWarning,
+  onFacultyChange,
   onCareerChange,
   onPlanChange,
   onSubjectChange,
@@ -84,6 +87,7 @@ const UploadForm: React.FC<UploadFormProps> = ({
   isAuthenticated,
   isAuthLoading,
 }) => {
+  const facultyOptions = useMemo(() => toFilterOptions(faculties), [faculties]);
   const careerOptions = useMemo(() => toFilterOptions(careers), [careers]);
   const planOptions = useMemo(() => toFilterOptions(plans), [plans]);
   const subjectOptions = useMemo(() => toFilterOptions(subjects), [subjects]);
@@ -91,12 +95,26 @@ const UploadForm: React.FC<UploadFormProps> = ({
   return (
     <div className='bg-gradient-to-br from-zinc-900/90 to-zinc-950/95 rounded-xl shadow-sm border gradient-border p-6'>
       <form onSubmit={onSubmit} className='space-y-8'>
+        <FormField label='Facultad' required>
+          <FilterCombobox
+            options={facultyOptions}
+            value={formData.facultyId}
+            onChange={onFacultyChange}
+            placeholder='Seleccioná una facultad'
+            variant='form'
+          />
+          <ErrorMessage message={errors.facultyId} />
+        </FormField>
+
         <FormField label='Carrera' required>
           <FilterCombobox
             options={careerOptions}
             value={formData.careerId}
             onChange={onCareerChange}
-            placeholder='Seleccioná una carrera'
+            placeholder={
+              formData.facultyId ? 'Seleccioná una carrera' : 'Primero seleccioná una facultad'
+            }
+            disabled={!formData.facultyId}
             variant='form'
           />
           <ErrorMessage message={errors.careerId} />
@@ -243,12 +261,7 @@ const UploadForm: React.FC<UploadFormProps> = ({
           ) : !isAuthenticated ? (
             <div className='flex flex-col items-center gap-3'>
               <p className='text-sm text-zinc-400'>Iniciá sesión para enviar el recurso</p>
-              <GoogleLoginButton
-                onBeforeRedirect={() => {
-                  const { file, imageFiles, ...draft } = formData;
-                  localStorage.setItem('exactamente_upload_draft', JSON.stringify(draft));
-                }}
-              />
+              <GoogleLoginButton onBeforeRedirect={() => saveUploadDraft(formData)} />
             </div>
           ) : (
             <>
