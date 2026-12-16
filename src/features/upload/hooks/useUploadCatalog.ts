@@ -12,6 +12,11 @@ export type UploadCatalogParams = {
   planId: string;
   /** Se llama cuando la carrera tiene un plan obvio y todavía no hay uno elegido. */
   onAutoSelectPlan: (planId: string) => void;
+  /**
+   * Se llama cuando la carrera elegida no está entre las de la facultad elegida
+   * (p. ej. un link viejo sin facultad, o un borrador sin ella).
+   */
+  onInvalidCareer: () => void;
 };
 
 /**
@@ -25,6 +30,7 @@ export function useUploadCatalog({
   careerId,
   planId,
   onAutoSelectPlan,
+  onInvalidCareer,
 }: UploadCatalogParams) {
   const [faculties, setFaculties] = useState<Option[]>([]);
   const [careers, setCareers] = useState<Option[]>([]);
@@ -37,6 +43,10 @@ export function useUploadCatalog({
   planIdRef.current = planId;
   const onAutoSelectPlanRef = useRef(onAutoSelectPlan);
   onAutoSelectPlanRef.current = onAutoSelectPlan;
+  const careerIdRef = useRef(careerId);
+  careerIdRef.current = careerId;
+  const onInvalidCareerRef = useRef(onInvalidCareer);
+  onInvalidCareerRef.current = onInvalidCareer;
 
   useEffect(() => {
     if (!universityId) {
@@ -59,7 +69,14 @@ export function useUploadCatalog({
     let cancelled = false;
     getCareers({ facultyId }).then((r) => {
       if (cancelled) return;
-      setCareers(r.error === null ? r.data.map((c) => ({ value: c.id, label: c.name })) : []);
+      if (r.error !== null) {
+        // Sin la lista no se puede saber si la carrera es válida: no se toca.
+        setCareers([]);
+        return;
+      }
+      setCareers(r.data.map((c) => ({ value: c.id, label: c.name })));
+      const selected = careerIdRef.current;
+      if (selected && !r.data.some((c) => c.id === selected)) onInvalidCareerRef.current();
     });
     return () => {
       cancelled = true;

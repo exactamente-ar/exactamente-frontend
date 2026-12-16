@@ -63,6 +63,12 @@ describe('borrador del upload', () => {
     expect(values).toEqual({ careerId: 'c1', planId: 'p1', subjectId: 's1', type: 'final' });
   });
 
+  it('sin borrador lee la facultad del link de la materia', () => {
+    const values = readInitialUploadValues('?facultyId=f1&careerId=c1&planId=p1&subjectId=s1');
+
+    expect(values).toEqual({ facultyId: 'f1', careerId: 'c1', planId: 'p1', subjectId: 's1' });
+  });
+
   it('sin borrador lee los query params e ignora un tipo inválido', () => {
     const values = readInitialUploadValues('?careerId=c1&type=otro');
 

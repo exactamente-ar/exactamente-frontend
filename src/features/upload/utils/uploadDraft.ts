@@ -35,10 +35,12 @@ export function readInitialUploadValues(search: string): InitialValues {
 
   const params = new URLSearchParams(search);
   const result: InitialValues = {};
+  const facultyId = params.get('facultyId');
   const careerId = params.get('careerId');
   const planId = params.get('planId');
   const subjectId = params.get('subjectId');
   const type = params.get('type');
+  if (facultyId) result.facultyId = facultyId;
   if (careerId) result.careerId = careerId;
   if (planId) result.planId = planId;
   if (subjectId) result.subjectId = subjectId;

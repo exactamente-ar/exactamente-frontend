@@ -69,6 +69,7 @@ type BackendSubject = {
     year: number;
     quadmester: number;
     careerName: string;
+    facultyId: string;
     facultyName: string;
     universityName: string;
   }>;

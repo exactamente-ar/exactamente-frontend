@@ -69,6 +69,7 @@ function UploadSectionInner() {
     careerId: formData.careerId,
     planId: formData.planId,
     onAutoSelectPlan: onPlanChange,
+    onInvalidCareer: () => onCareerChange(''),
   });
 
   return (

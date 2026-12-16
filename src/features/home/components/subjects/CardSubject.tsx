@@ -110,8 +110,14 @@ function Card({
   const universityLabel = primaryCareer?.universityName;
   const facultyLabel = primaryCareer?.facultyName;
   const careerLabel = primaryCareer?.careerName;
-  const planId = primaryCareer?.planId ?? '';
-  const uploadBase = `/upload?careerId=${activeCareerId}&planId=${planId}&subjectId=${id}`;
+  // Carrera, plan y facultad salen de la misma entrada: así el upload nunca
+  // recibe una carrera que no es de la facultad que preselecciona.
+  const uploadBase = `/upload?${new URLSearchParams({
+    facultyId: primaryCareer?.facultyId ?? '',
+    careerId: primaryCareer?.careerId ?? activeCareerId,
+    planId: primaryCareer?.planId ?? '',
+    subjectId: id,
+  })}`;
   const resourceSuffix = homeQuery ? `?home=${encodeURIComponent(homeQuery)}` : '';
   return (
     <article className='group rounded-xl bg-gradient-to-br from-zinc-900/50 to-zinc-950/95 border gradient-border  overflow-hidden hover:border-zinc-700/80 transition-all duration-300 hover:shadow-2xl hover:shadow-black/20 flex flex-col '>

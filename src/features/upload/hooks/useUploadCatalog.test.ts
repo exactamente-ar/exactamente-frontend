@@ -42,6 +42,7 @@ function subject(id: string, careerId: string, planId: string): Subject {
         year: 1,
         quadmester: 1,
         careerName: '',
+        facultyId: '',
         facultyName: '',
         universityName: '',
       },
@@ -88,6 +89,7 @@ const BASE: UploadCatalogParams = {
   careerId: '',
   planId: '',
   onAutoSelectPlan: () => {},
+  onInvalidCareer: () => {},
 };
 
 describe('useUploadCatalog — cascada facultad → carrera → plan → materia', () => {
@@ -215,5 +217,38 @@ describe('useUploadCatalog — cascada facultad → carrera → plan → materia
 
     await new Promise((r) => setTimeout(r, 0));
     expect(result.current.careers).toEqual([{ value: 'contador', label: 'Contador Público' }]);
+  });
+
+  it('avisa si la carrera elegida no es de la facultad elegida', async () => {
+    const onInvalidCareer = vi.fn();
+    renderHook(() =>
+      useUploadCatalog({ ...BASE, facultyId: 'exactas', careerId: 'contador', onInvalidCareer }),
+    );
+
+    await waitFor(() => expect(onInvalidCareer).toHaveBeenCalledTimes(1));
+  });
+
+  it('no avisa si la carrera es de la facultad, ni si no hay carrera', async () => {
+    const onInvalidCareer = vi.fn();
+    const { result, rerender } = renderHook((p: UploadCatalogParams) => useUploadCatalog(p), {
+      initialProps: { ...BASE, facultyId: 'exactas', careerId: 'sistemas', onInvalidCareer },
+    });
+    await waitFor(() => expect(result.current.careers).toHaveLength(1));
+
+    rerender({ ...BASE, facultyId: 'economicas', onInvalidCareer });
+    await waitFor(() => expect(result.current.careers[0]?.value).toBe('contador'));
+
+    expect(onInvalidCareer).not.toHaveBeenCalled();
+  });
+
+  it('si falla la carga de carreras no descarta la carrera elegida', async () => {
+    mockGetCareers.mockResolvedValue({ data: [], error: 'boom' });
+    const onInvalidCareer = vi.fn();
+    renderHook(() =>
+      useUploadCatalog({ ...BASE, facultyId: 'exactas', careerId: 'sistemas', onInvalidCareer }),
+    );
+
+    await new Promise((r) => setTimeout(r, 0));
+    expect(onInvalidCareer).not.toHaveBeenCalled();
   });
 });
