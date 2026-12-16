@@ -6,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
+import { useBrokenImage } from '@/features/home/hooks/useBrokenImage';
 import { useFacultyLinks } from '@/features/home/hooks/useFacultyLinks';
 import { openFacultyChange } from '@/features/home/utils/facultyDialogEvents';
 import { splitFacultyName } from '@/features/home/utils/facultyName';
@@ -25,6 +26,7 @@ type Props = {
 function FacultyHero({ faculty, loading }: Props) {
   const titleId = useId();
   const sections = useFacultyLinks(faculty?.id ?? null);
+  const logo = useBrokenImage(faculty?.logoUrl ?? null);
 
   if (!faculty) {
     if (!loading) return null;
@@ -60,7 +62,7 @@ function FacultyHero({ faculty, loading }: Props) {
         )}
 
         <div className='relative flex flex-none flex-col items-center gap-4 self-start md:order-2 md:ml-auto md:self-center'>
-          {faculty.logoUrl ? (
+          {faculty.logoUrl && !logo.broken ? (
             // Logos come on a white background: a light circle with some padding
             // makes that look intentional on the dark site.
             <div className='size-28 overflow-hidden rounded-full border border-white/15 bg-white p-3 md:size-56 md:p-7 lg:size-[280px] lg:p-9'>
@@ -68,6 +70,7 @@ function FacultyHero({ faculty, loading }: Props) {
                 data-testid='faculty-logo'
                 src={faculty.logoUrl}
                 alt=''
+                onError={logo.onError}
                 className='h-full w-full object-contain'
               />
             </div>

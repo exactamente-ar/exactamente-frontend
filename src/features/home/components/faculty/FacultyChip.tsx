@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { ChevronDown, GraduationCap } from 'lucide-react';
 import { getFaculties, type Faculty } from '@/shared/services/api';
+import { useBrokenImage } from '@/features/home/hooks/useBrokenImage';
 import { getCurrentFaculty, subscribeCurrentFaculty } from '@/features/home/utils/currentFaculty';
 import { openFacultyChange } from '@/features/home/utils/facultyDialogEvents';
 import { readStoredFaculty } from '@/features/home/utils/storedFaculty';
@@ -47,6 +48,7 @@ function FacultyChip() {
   );
   const storedFaculty = useStoredFacultyDetails(homeFaculty === null);
   const faculty = homeFaculty ?? storedFaculty;
+  const logo = useBrokenImage(faculty?.logoUrl ?? null);
 
   if (!faculty) return null;
 
@@ -54,9 +56,14 @@ function FacultyChip() {
     'inline-flex min-h-9 max-w-40 flex-none items-center gap-2 rounded-full border border-white/15 bg-white/5 py-1 pr-3 pl-1 text-[13px] font-semibold text-foreground transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-sm';
   const content = (
     <>
-      {faculty.logoUrl ? (
+      {faculty.logoUrl && !logo.broken ? (
         <span className='flex size-[22px] flex-none overflow-hidden rounded-full border border-white/20 bg-white p-0.5 sm:size-6'>
-          <img src={faculty.logoUrl} alt='' className='h-full w-full object-contain' />
+          <img
+            src={faculty.logoUrl}
+            alt=''
+            onError={logo.onError}
+            className='h-full w-full object-contain'
+          />
         </span>
       ) : (
         <span

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('@/shared/services/api', () => ({
@@ -180,6 +180,26 @@ describe('FacultyHero', () => {
     expect(screen.getByTestId('faculty-hero-background')).toHaveAttribute('src', exactas.imageUrl);
     expect(screen.queryByTestId('faculty-logo')).not.toBeInTheDocument();
     expect(screen.getByTestId('faculty-logo-placeholder')).toBeInTheDocument();
+  });
+
+  it('falls back to the placeholder when the logo fails to load', () => {
+    const { rerender } = render(<FacultyHero faculty={exactas} loading={false} />);
+
+    fireEvent.error(screen.getByTestId('faculty-logo'));
+    expect(screen.queryByTestId('faculty-logo')).not.toBeInTheDocument();
+    expect(screen.getByTestId('faculty-logo-placeholder')).toBeInTheDocument();
+
+    // Another faculty gets its own chance to load its logo.
+    rerender(
+      <FacultyHero
+        faculty={{ ...exactas, id: 'f2', logoUrl: 'https://files.test/other-logo.png' }}
+        loading={false}
+      />,
+    );
+    expect(screen.getByTestId('faculty-logo')).toHaveAttribute(
+      'src',
+      'https://files.test/other-logo.png',
+    );
   });
 
   it('shows a name without the "Facultad de" prefix whole', () => {
