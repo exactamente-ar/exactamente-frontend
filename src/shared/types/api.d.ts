@@ -500,8 +500,31 @@ export interface paths {
         delete: operations["deleteApiV1AdminFacultiesById"];
         options?: never;
         head?: never;
-        /** Actualizar facultad */
+        /**
+         * Actualizar facultad
+         * @description Cambia `name` (y regenera el slug) y/o `description` (máx. 2000 caracteres; `null` la borra). Hace falta al menos uno.
+         */
         patch: operations["patchApiV1AdminFacultiesById"];
+        trace?: never;
+    };
+    "/api/v1/admin/faculties/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Subir imagen de la facultad
+         * @description `multipart/form-data` con el campo `file`. Acepta image/jpeg, image/png, image/webp, hasta 2MB. Reemplaza la imagen anterior y la borra de R2.
+         */
+        post: operations["postApiV1AdminFacultiesByIdImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/careers": {
@@ -743,6 +766,10 @@ export interface components {
             shortName: string | null;
             /** @description Único dentro de su universidad */
             slug: string;
+            /** @description URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image */
+            imageUrl: string | null;
+            /** @description Texto libre, editable desde el panel admin */
+            description: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -2842,6 +2869,10 @@ export interface operations {
                         shortName: string | null;
                         /** @description Único dentro de su universidad */
                         slug: string;
+                        /** @description URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image */
+                        imageUrl: string | null;
+                        /** @description Texto libre, editable desde el panel admin */
+                        description: string | null;
                         /** Format: date-time */
                         createdAt: string;
                     };
@@ -2909,6 +2940,10 @@ export interface operations {
                         shortName: string | null;
                         /** @description Único dentro de su universidad */
                         slug: string;
+                        /** @description URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image */
+                        imageUrl: string | null;
+                        /** @description Texto libre, editable desde el panel admin */
+                        description: string | null;
                         /** Format: date-time */
                         createdAt: string;
                     };
@@ -3044,6 +3079,93 @@ export interface operations {
                         shortName: string | null;
                         /** @description Único dentro de su universidad */
                         slug: string;
+                        /** @description URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image */
+                        imageUrl: string | null;
+                        /** @description Texto libre, editable desde el panel admin */
+                        description: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Validación fallida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Sin token o token inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    postApiV1AdminFacultiesByIdImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Facultad con su nueva imageUrl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        universityId: string;
+                        name: string;
+                        /** @description Ej: "FACET" */
+                        shortName: string | null;
+                        /** @description Único dentro de su universidad */
+                        slug: string;
+                        /** @description URL pública de la imagen en R2. Se sube con POST /admin/faculties/{id}/image */
+                        imageUrl: string | null;
+                        /** @description Texto libre, editable desde el panel admin */
+                        description: string | null;
                         /** Format: date-time */
                         createdAt: string;
                     };
