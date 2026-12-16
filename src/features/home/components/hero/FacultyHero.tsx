@@ -46,6 +46,7 @@ function FacultyHero({ faculty, loading }: Props) {
         {faculty.imageUrl && (
           <>
             <img
+              data-testid='faculty-hero-background'
               src={faculty.imageUrl}
               alt=''
               aria-hidden='true'
@@ -59,18 +60,25 @@ function FacultyHero({ faculty, loading }: Props) {
         )}
 
         <div className='relative flex flex-none flex-col items-center gap-4 self-start md:order-2 md:ml-auto md:self-center'>
-          <div className='size-28 overflow-hidden rounded-full border border-white/15 bg-[#1c1c20] md:size-56 lg:size-[280px]'>
-            {faculty.imageUrl ? (
-              <img src={faculty.imageUrl} alt='' className='h-full w-full object-cover' />
-            ) : (
-              <div
-                data-testid='faculty-logo-placeholder'
-                className='flex h-full w-full items-center justify-center text-foreground-muted'
-              >
-                <GraduationCap aria-hidden='true' className='size-1/3' strokeWidth={1.5} />
-              </div>
-            )}
-          </div>
+          {faculty.logoUrl ? (
+            // Logos come on a white background: a light circle with some padding
+            // makes that look intentional on the dark site.
+            <div className='size-28 overflow-hidden rounded-full border border-white/15 bg-white p-3 md:size-56 md:p-7 lg:size-[280px] lg:p-9'>
+              <img
+                data-testid='faculty-logo'
+                src={faculty.logoUrl}
+                alt=''
+                className='h-full w-full object-contain'
+              />
+            </div>
+          ) : (
+            <div
+              data-testid='faculty-logo-placeholder'
+              className='flex size-28 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-[#1c1c20] text-foreground-muted md:size-56 lg:size-[280px]'
+            >
+              <GraduationCap aria-hidden='true' className='size-1/3' strokeWidth={1.5} />
+            </div>
+          )}
           <button
             type='button'
             onClick={openFacultyChange}

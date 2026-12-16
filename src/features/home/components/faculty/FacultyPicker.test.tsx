@@ -11,6 +11,7 @@ const faculties = [
     name: 'Facultad de Ciencias Exactas',
     shortName: 'Exactas',
     imageUrl: null,
+    logoUrl: null,
     description: null,
   },
   {
@@ -18,6 +19,7 @@ const faculties = [
     name: 'Facultad de Ingeniería',
     shortName: 'Ingeniería',
     imageUrl: null,
+    logoUrl: null,
     description: null,
   },
 ];

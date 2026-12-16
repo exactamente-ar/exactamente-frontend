@@ -26,7 +26,16 @@ describe('useResolvedDefaultScope', () => {
   it('resuelve el scope cuando todos los shortName matchean', async () => {
     mockGetUniversities.mockResolvedValue(ok([{ id: 'u1', name: 'UNICEN', shortName: 'UNICEN' }]));
     mockGetFaculties.mockResolvedValue(
-      ok([{ id: 'f1', name: 'Exactas', shortName: 'EXACTAS', imageUrl: null, description: null }]),
+      ok([
+        {
+          id: 'f1',
+          name: 'Exactas',
+          shortName: 'EXACTAS',
+          imageUrl: null,
+          logoUrl: null,
+          description: null,
+        },
+      ]),
     );
     mockGetCareers.mockResolvedValue(
       ok([{ id: 'c1', name: 'Sistemas', shortName: 'Ing. en Sistemas' }]),
@@ -47,8 +56,22 @@ describe('useResolvedDefaultScope', () => {
     mockGetUniversities.mockResolvedValue(ok([{ id: 'u1', name: 'UNICEN', shortName: 'UNICEN' }]));
     mockGetFaculties.mockResolvedValue(
       ok([
-        { id: 'fA', name: 'Cs. Exactas', shortName: 'FCEyN', imageUrl: null, description: null },
-        { id: 'fB', name: 'Ingeniería', shortName: 'FI', imageUrl: null, description: null },
+        {
+          id: 'fA',
+          name: 'Cs. Exactas',
+          shortName: 'FCEyN',
+          imageUrl: null,
+          logoUrl: null,
+          description: null,
+        },
+        {
+          id: 'fB',
+          name: 'Ingeniería',
+          shortName: 'FI',
+          imageUrl: null,
+          logoUrl: null,
+          description: null,
+        },
       ]),
     );
     mockGetCareers.mockResolvedValue(ok([{ id: 'cA', name: 'Algo', shortName: 'Otra' }]));
@@ -88,7 +111,16 @@ describe('useResolvedDefaultScope', () => {
   it('resuelve sin carrera si la facultad todavía no tiene carreras cargadas', async () => {
     mockGetUniversities.mockResolvedValue(ok([{ id: 'u1', name: 'UNICEN', shortName: 'UNICEN' }]));
     mockGetFaculties.mockResolvedValue(
-      ok([{ id: 'f1', name: 'Nueva', shortName: 'NUEVA', imageUrl: null, description: null }]),
+      ok([
+        {
+          id: 'f1',
+          name: 'Nueva',
+          shortName: 'NUEVA',
+          imageUrl: null,
+          logoUrl: null,
+          description: null,
+        },
+      ]),
     );
     mockGetCareers.mockResolvedValue(ok([]));
 

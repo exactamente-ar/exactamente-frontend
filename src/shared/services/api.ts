@@ -36,8 +36,10 @@ export type Faculty = {
   id: string;
   name: string;
   shortName: string;
-  /** Public R2 URL, or null when the faculty has no image yet. */
+  /** Hero background photo (public R2 URL), or null. */
   imageUrl: string | null;
+  /** Faculty logo (public R2 URL), shown in the hero circle and the header chip, or null. */
+  logoUrl: string | null;
   description: string | null;
 };
 
@@ -192,6 +194,7 @@ export function mapFaculty(backend: ApiFaculty): Faculty {
     // The short name is optional in the API; the chip and the dialog need a label.
     shortName: backend.shortName?.trim() ? backend.shortName : backend.name,
     imageUrl: backend.imageUrl || null,
+    logoUrl: backend.logoUrl || null,
     description,
   };
 }
