@@ -3,7 +3,7 @@ import { getSubjects } from '@/shared/services/api';
 import type { Subject } from '@/features/home/types/subjects';
 import type { AppliedFilters, FilterOption } from '@/features/home/types/filter';
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 6;
 
 export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean) => {
   const [fetchedSubjects, setFetchedSubjects] = useState<Subject[]>([]);

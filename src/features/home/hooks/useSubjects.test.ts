@@ -61,11 +61,14 @@ describe('useSubjects — total', () => {
     const { result } = renderHook(() => useSubjects(APPLIED, true));
 
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.filteredSubjects).toHaveLength(9);
+    // Six per page keeps the scroll from the hero to the rest of the home short.
+    expect(result.current.filteredSubjects).toHaveLength(6);
     expect(result.current.hasMore).toBe(true);
     expect(result.current.total).toBe(12);
 
     act(() => result.current.showMore());
+    expect(result.current.filteredSubjects).toHaveLength(12);
+    expect(result.current.hasMore).toBe(false);
     expect(result.current.total).toBe(12);
   });
 
