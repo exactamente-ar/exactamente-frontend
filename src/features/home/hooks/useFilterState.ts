@@ -174,7 +174,7 @@ export const useFilterState = (defaultScope: ResolvedDefaultScope | null) => {
     setApplied((prev) => ({ ...prev, search }));
   }, []);
 
-  // "Restablecer filtros" mantiene la facultad actual y limpia el resto
+  // "Limpiar filtros" mantiene la facultad actual y limpia el resto
   // (carrera, plan, año, cuatrimestre, búsqueda). Saltar a otra facultad al
   // resetear es desconcertante cuando hay varias.
   const clearAll = useCallback(() => {

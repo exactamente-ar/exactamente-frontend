@@ -4,6 +4,10 @@ import FilterCombobox from '@/shared/components/FilterCombobox';
 import type { PropsFilterBar } from '@/features/home/types/filter';
 import { QUADMESTERS_FILTER } from '@/features/home/constants/filter';
 
+function formatSubjectCount(count: number): string {
+  return `${count} ${count === 1 ? 'materia' : 'materias'}`;
+}
+
 function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className='flex items-center gap-3 shrink-0 min-w-0'>
@@ -59,6 +63,7 @@ const FilterBar: React.FC<PropsFilterBar> = ({
   clearAll,
   options,
   scopeError,
+  resultCount,
 }) => {
   const canReset = useMemo(
     () =>
@@ -162,16 +167,22 @@ const FilterBar: React.FC<PropsFilterBar> = ({
         </p>
       )}
 
-      {canReset && (
-        <button
-          type='button'
-          onClick={clearAll}
-          className='self-start flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200 underline underline-offset-2 transition-colors cursor-pointer'
-        >
-          <RotateCcw size={11} />
-          Restablecer filtros
-        </button>
-      )}
+      <div className='flex min-h-6 flex-wrap items-center justify-between gap-x-4 gap-y-1'>
+        {/* Always mounted: a live region only announces changes, not its first content. */}
+        <p role='status' aria-live='polite' className='text-sm text-zinc-400'>
+          {resultCount === null ? '' : formatSubjectCount(resultCount)}
+        </p>
+        {canReset && (
+          <button
+            type='button'
+            onClick={clearAll}
+            className='flex items-center gap-1.5 rounded text-xs text-zinc-400 underline underline-offset-2 transition-colors hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer'
+          >
+            <RotateCcw aria-hidden='true' size={11} />
+            Limpiar filtros
+          </button>
+        )}
+      </div>
     </div>
   );
 };

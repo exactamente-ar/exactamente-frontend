@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getSubjects } from '@/shared/services/api';
+import { getSubjects, SUBJECTS_PAGE_LIMIT } from '@/shared/services/api';
 import type { Subject } from '@/features/home/types/subjects';
 import type { AppliedFilters, FilterOption } from '@/features/home/types/filter';
 
@@ -10,6 +10,9 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
   const [filteredSubjects, setFilteredSubjects] = useState<Subject[]>([]);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [loading, setLoading] = useState(true);
+  // False when the fetch failed or came back as a full page: the count of what
+  // was fetched may not be the real one.
+  const [complete, setComplete] = useState(false);
 
   // Fetch from API whenever backend-supported filters change.
   useEffect(() => {
@@ -29,7 +32,8 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
     let cancelled = false;
     getSubjects(Object.keys(params).length ? params : undefined).then((result) => {
       if (cancelled) return;
-      setFetchedSubjects(result.error ? [] : result.data);
+      setFetchedSubjects(result.error === null ? result.data : []);
+      setComplete(result.error === null && result.data.length < SUBJECTS_PAGE_LIMIT);
       setLoading(false);
     });
 
@@ -70,6 +74,8 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
   );
   const showMore = useCallback(() => setVisibleCount((prev) => prev + PAGE_SIZE), []);
   const hasMore = visibleCount < filteredSubjects.length;
+  /** How many subjects match the filters, or null when it isn't known for sure. */
+  const total = !loading && complete ? filteredSubjects.length : null;
 
   const planOptions = useMemo<FilterOption[]>(() => {
     if (!appliedFilters.careerId) return [];
@@ -92,6 +98,7 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
     loading,
     showMore,
     hasMore,
+    total,
     planOptions,
   };
 };

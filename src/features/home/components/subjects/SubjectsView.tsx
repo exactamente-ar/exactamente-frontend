@@ -37,7 +37,7 @@ function SubjectsView({ children }: Props) {
     loadingCareers,
   } = useFilterOptions(filtersForOptions);
 
-  const { filteredSubjects, loading, showMore, hasMore, planOptions } = useSubjects(
+  const { filteredSubjects, loading, showMore, hasMore, total, planOptions } = useSubjects(
     filterState.applied,
     scopeReady,
   );
@@ -133,6 +133,7 @@ function SubjectsView({ children }: Props) {
         clearAll={filterState.clearAll}
         options={options}
         scopeError={scopeError}
+        resultCount={total}
       />
       <ListOfSubjects
         subjects={filteredSubjects}

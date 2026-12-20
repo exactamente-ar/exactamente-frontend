@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import type { AppliedFilters, FilterOptions } from '@/features/home/types/filter';
 import FilterBar from './FilterBar';
@@ -36,7 +37,14 @@ function renderBar(props: Partial<ComponentProps<typeof FilterBar>> = {}) {
     clearAll: vi.fn(),
   };
   render(
-    <FilterBar applied={APPLIED} options={OPTIONS} scopeError={null} {...handlers} {...props} />,
+    <FilterBar
+      applied={APPLIED}
+      options={OPTIONS}
+      scopeError={null}
+      resultCount={null}
+      {...handlers}
+      {...props}
+    />,
   );
   return handlers;
 }
@@ -50,5 +58,50 @@ describe('FilterBar — focus', () => {
     for (const chip of chips) {
       expect(chip).toHaveClass('focus-visible:outline-2', 'focus-visible:outline-white');
     }
+  });
+});
+
+describe('FilterBar — result count', () => {
+  it('announces how many subjects match, politely', () => {
+    renderBar({ resultCount: 12 });
+
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('12 materias');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('uses the singular for one subject', () => {
+    renderBar({ resultCount: 1 });
+
+    expect(screen.getByRole('status')).toHaveTextContent(/^1 materia$/);
+  });
+
+  it('shows no number while the count is unknown, keeping the live region', () => {
+    renderBar({ resultCount: null });
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+});
+
+describe('FilterBar — "Limpiar filtros"', () => {
+  it('is hidden when only the faculty scope is applied', () => {
+    renderBar();
+
+    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<AppliedFilters>]>([
+    ['search', { search: 'álgebra' }],
+    ['career', { careerId: 'c1' }],
+    ['plan', { careerId: 'c1', planId: 'c1-2024' }],
+    ['year', { year: 1 }],
+    ['quadmester', { quadmester: 2 }],
+  ])('shows up with an active %s filter and clears them', async (_, extra) => {
+    const user = userEvent.setup();
+    const { clearAll } = renderBar({ applied: { ...APPLIED, ...extra } });
+
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+
+    expect(clearAll).toHaveBeenCalledTimes(1);
   });
 });

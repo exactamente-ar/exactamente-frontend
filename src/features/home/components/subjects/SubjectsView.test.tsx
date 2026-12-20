@@ -8,6 +8,7 @@ vi.mock('@/shared/services/api', () => ({
   getCareers: vi.fn(),
   getSubjects: vi.fn(),
   getFacultyLinks: vi.fn(),
+  SUBJECTS_PAGE_LIMIT: 100,
 }));
 
 import {
@@ -161,5 +162,40 @@ describe('SubjectsView — hero de facultad', () => {
     expect(lastParams).not.toHaveProperty('planId');
     expect(lastParams).not.toHaveProperty('year');
     await waitFor(() => expect(getCurrentFaculty()?.id).toBe('f2'));
+  });
+});
+
+describe('SubjectsView — count and clear', () => {
+  it('shows how many subjects match and clears filters keeping the faculty', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/?university=u1&faculty=f2&career=c1&year=2');
+    vi.mocked(getSubjects).mockResolvedValue(
+      ok([
+        {
+          id: 's1',
+          title: 'Álgebra',
+          shortName: 'ALG',
+          description: '',
+          url: '/s1',
+          urlMoodle: '',
+          urlPrograma: '',
+          correlatives: [],
+          required: [],
+          quadmester: 1,
+          year: 2,
+          careers: [],
+          resourceCounts: { resumen: 0, parcial: 0, final: 0 },
+        },
+      ]),
+    );
+    render(<SubjectsView />);
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^1 materia$/));
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+
+    await waitFor(() =>
+      expect(vi.mocked(getSubjects)).toHaveBeenLastCalledWith({ facultyId: 'f2' }),
+    );
+    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
   });
 });

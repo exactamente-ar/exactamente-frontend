@@ -341,9 +341,15 @@ export function getCareerPlans(careerId: string): Promise<ApiResult<CareerPlan[]
   });
 }
 
+/**
+ * Page size `getSubjects` asks for. A response that comes back this full may
+ * be hiding more subjects on the next page.
+ */
+export const SUBJECTS_PAGE_LIMIT = 100;
+
 export function getSubjects(params?: Record<string, string>): Promise<ApiResult<Subject[]>> {
   const url = new URL(`${BASE_URL}/api/v1/subjects`);
-  url.searchParams.set('limit', '100');
+  url.searchParams.set('limit', String(SUBJECTS_PAGE_LIMIT));
   if (params) {
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   }
