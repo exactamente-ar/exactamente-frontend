@@ -1,6 +1,5 @@
 ---
 import ContainerSection from '@/shared/components/ContainerSection.astro';
-import SponsorsStrip from '@/features/home/components/sponsors/SponsorsStrip.astro';
 import SubjectsView from './SubjectsView';
 ---
 
@@ -8,7 +7,6 @@ import SubjectsView from './SubjectsView';
   {/* The island owns the outline: the faculty hero h1, then the subjects and links h2s. */}
   <SubjectsView client:load />
   <div class='mt-12 flex flex-col items-center gap-6'>
-    <SponsorsStrip />
     {/* Link plano para los crawlers que no ejecutan JS y no ven el listado de la isla. */}
     <a
       href='/materias'

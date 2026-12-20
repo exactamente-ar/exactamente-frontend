@@ -126,7 +126,7 @@ const FilterBar: React.FC<PropsFilterBar> = ({
       <label htmlFor={searchId} className='text-base text-zinc-300 md:text-[17px]'>
         {SEARCH_LABEL}
       </label>
-      <div className='flex min-h-14 items-center gap-3 rounded-2xl bg-white/[0.08] px-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white'>
+      <div className='flex min-h-14 items-center gap-3 search-gradient-border search-gradient-border-thick rounded-2xl bg-white/[0.08] px-4'>
         <svg aria-hidden='true' width='20' height='20' viewBox='0 0 24 24' className='shrink-0'>
           <path
             className='stroke-zinc-400'
