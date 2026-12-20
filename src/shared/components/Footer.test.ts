@@ -59,4 +59,27 @@ describe('Footer.astro', () => {
 
     expect(html).not.toMatch(/\btext-zinc-(500|600)\b/);
   });
+
+  it.each([
+    { href: 'https://www.instagram.com/exactamente.ar/', label: 'Instagram de Exactamente' },
+    { href: 'https://x.com/exactamente_ar', label: 'X de Exactamente' },
+    { href: 'https://github.com/exactamente-ar', label: 'GitHub de Exactamente' },
+  ])('tiene el link a $label, con nombre accesible e ícono oculto', async ({ href, label }) => {
+    const container = await AstroContainer.create();
+
+    for (const props of [{}, { hideSponsor: true }]) {
+      const html = await container.renderToString(Footer, { props });
+      const link = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].find(([, attrs]) =>
+        attrs.includes(`href="${href}"`),
+      );
+
+      expect(link).toBeDefined();
+      const [, attrs, body] = link!;
+      expect(attrs).toContain(`aria-label="${label}"`);
+      expect(attrs).toContain('target="_blank"');
+      expect(attrs).toContain('rel="noopener noreferrer"');
+      expect(attrs).toMatch(/\bsize-11\b/);
+      expect(body).toMatch(/<svg\b[^>]*aria-hidden="true"/);
+    }
+  });
 });
