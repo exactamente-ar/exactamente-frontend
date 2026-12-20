@@ -184,3 +184,33 @@ describe('FacultyLinks', () => {
     );
   });
 });
+
+// Masonry built from flex columns, not CSS `columns`: WebKit stacked every
+// card in one column and some Chromium builds skipped the decorative layers.
+describe('FacultyLinks columns', () => {
+  const three = [...sections, { id: 's3', name: 'Cursada', links: links('Cursada', 3) }];
+
+  function matching(...queries: string[]) {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: queries.includes(query),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  }
+
+  it.each([
+    ['desktop', ['(min-width: 768px)', '(min-width: 1024px)'], 3],
+    ['tablet', ['(min-width: 640px)', '(min-width: 768px)'], 2],
+    ['mobile', [], 1],
+  ])('splits the cards into the columns that fit on %s', async (_, queries, count) => {
+    matching(...queries);
+    vi.mocked(getFacultyLinks).mockResolvedValue(ok(three));
+    render(<FacultyLinks faculty={exactas} />);
+
+    await findCard('Cursada');
+    const columns = screen.getAllByTestId('faculty-links-column');
+    expect(columns).toHaveLength(count);
+    expect(columns.flatMap((c) => within(c).queryAllByRole('article'))).toHaveLength(3);
+  });
+});
