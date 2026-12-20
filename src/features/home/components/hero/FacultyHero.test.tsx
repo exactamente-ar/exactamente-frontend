@@ -1,11 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('@/shared/services/api', () => ({
   getFacultyLinks: vi.fn(),
 }));
 
 import { getFacultyLinks, type Faculty } from '@/shared/services/api';
+import { getHeroInView } from '@/features/home/utils/heroVisibility';
 import FacultyHero from './FacultyHero';
 
 const exactas: Faculty = {
@@ -156,5 +157,41 @@ describe('FacultyHero', () => {
     expect(screen.queryByTestId('faculty-hero-loading')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Buscar' })).toBeInTheDocument();
+  });
+});
+
+// The header chip hides while the hero names the faculty; the hero reports it.
+describe('FacultyHero visibility', () => {
+  let observe: (entries: Array<{ isIntersecting: boolean }>) => void = () => {};
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: (entries: Array<{ isIntersecting: boolean }>) => void) {
+          observe = cb;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('publishes whether its title is on screen, and stops claiming it once unmounted', () => {
+    const { unmount } = render(<FacultyHero faculty={exactas} loading={false} />);
+
+    act(() => observe([{ isIntersecting: true }]));
+    expect(getHeroInView()).toBe(true);
+
+    act(() => observe([{ isIntersecting: false }]));
+    expect(getHeroInView()).toBe(false);
+
+    act(() => observe([{ isIntersecting: true }]));
+    unmount();
+    expect(getHeroInView()).toBe(false);
   });
 });

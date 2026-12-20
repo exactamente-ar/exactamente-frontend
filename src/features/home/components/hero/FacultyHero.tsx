@@ -1,7 +1,8 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { GraduationCap } from 'lucide-react';
 import { useBrokenImage } from '@/features/home/hooks/useBrokenImage';
 import { splitFacultyName } from '@/features/home/utils/facultyName';
+import { publishHeroInView } from '@/features/home/utils/heroVisibility';
 import type { Faculty } from '@/shared/services/api';
 
 type Props = {
@@ -26,8 +27,8 @@ function FacultyHero({ faculty, loading, children }: Props) {
   const Wrapper = faculty ? 'section' : 'div';
 
   return (
-    <Wrapper aria-labelledby={faculty ? titleId : undefined} className='mb-10 md:mb-12'>
-      <div className='relative isolate flex flex-col gap-6 overflow-hidden rounded-[20px] border border-white/10 bg-gradient-to-br from-zinc-800/50 to-zinc-950/95 p-5 md:gap-7 md:rounded-3xl md:p-10'>
+    <Wrapper aria-labelledby={faculty ? titleId : undefined} className='mb-6 md:mb-8'>
+      <div className='relative isolate flex flex-col gap-6 overflow-hidden rounded-[20px] border border-white/10 bg-gradient-to-br from-zinc-800/50 to-zinc-950/95 p-5 md:gap-7 md:rounded-3xl md:p-10 md:pb-8'>
         {faculty?.imageUrl && (
           <>
             <img
@@ -56,14 +57,37 @@ function FacultyHero({ faculty, loading, children }: Props) {
   );
 }
 
+/**
+ * Tells the header chip whether the faculty title is on screen, so the chip
+ * only shows once the user scrolls past it. Without IntersectionObserver it
+ * never claims the screen and the chip stays visible.
+ */
+function useHeroInViewReporter() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) publishHeroInView(entry.isIntersecting);
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      publishHeroInView(false);
+    };
+  }, []);
+  return ref;
+}
+
 const LOGO_SIZE = 'size-12 flex-none rounded-full md:size-16';
 
 function FacultyTitle({ faculty, titleId }: { faculty: Faculty; titleId: string }) {
   const logo = useBrokenImage(faculty.logoUrl);
   const { prefix, title } = splitFacultyName(faculty.name);
+  const ref = useHeroInViewReporter();
 
   return (
-    <div className='flex items-center gap-4 md:gap-5'>
+    <div ref={ref} className='flex items-center gap-4 md:gap-5'>
       {faculty.logoUrl && !logo.broken ? (
         // Logos come on a white background: a light circle with some padding
         // makes that look intentional on the dark site.
