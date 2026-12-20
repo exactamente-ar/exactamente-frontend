@@ -255,6 +255,63 @@ describe('getAllSubjects', () => {
   });
 });
 
+// The home asks with filters and used to stop at the first page: with more than
+// 100 matching subjects the rest never showed up.
+describe('getSubjects', () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function page(ids: string[], pageNumber: number, totalPages: number) {
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: ids.map((id) => backendSubject({ id })),
+        total: ids.length,
+        page: pageNumber,
+        totalPages,
+      }),
+    };
+  }
+
+  it('fetches every page, keeping the filters on each request', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(page(['s1', 's2'], 1, 2))
+      .mockResolvedValueOnce(page(['s3'], 2, 2));
+    vi.stubGlobal('fetch', fetchMock);
+    const { getSubjects } = await import('./api');
+
+    const result = await getSubjects({ facultyId: 'f1' });
+
+    expect(result.error).toBeNull();
+    expect(result.data.map((s) => s.id)).toEqual(['s1', 's2', 's3']);
+    const urls = fetchMock.mock.calls.map(([url]) => new URL(String(url)));
+    expect(urls.map((u) => u.searchParams.get('page'))).toEqual(['1', '2']);
+    expect(urls.every((u) => u.searchParams.get('facultyId') === 'f1')).toBe(true);
+    expect(urls.every((u) => u.searchParams.get('limit') === '100')).toBe(true);
+  });
+
+  it('returns an error instead of a partial list when a later page fails', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(page(['s1'], 1, 2))
+      .mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) });
+    vi.stubGlobal('fetch', fetchMock);
+    const { getSubjects } = await import('./api');
+
+    const result = await getSubjects({ facultyId: 'f1' });
+
+    expect(result.error).toBe('Request failed with status 503');
+    expect(result.data).toEqual([]);
+  });
+});
+
 function backendFaculty(overrides: Record<string, unknown> = {}) {
   return {
     id: 'f1',

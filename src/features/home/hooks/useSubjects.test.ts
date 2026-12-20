@@ -6,7 +6,7 @@ vi.mock('@/shared/services/api', async (importOriginal) => ({
   getSubjects: vi.fn(),
 }));
 
-import { getSubjects, SUBJECTS_PAGE_LIMIT } from '@/shared/services/api';
+import { getSubjects } from '@/shared/services/api';
 import type { Subject } from '@/features/home/types/subjects';
 import type { AppliedFilters } from '@/features/home/types/filter';
 import { useSubjects } from './useSubjects';
@@ -80,14 +80,13 @@ describe('useSubjects — total', () => {
     expect(result.current.total).toBe(1);
   });
 
-  // The API caps one page; a full page may hide more subjects, and a wrong
-  // count is worse than none.
-  it('is unknown when the API page came back full', async () => {
-    vi.mocked(getSubjects).mockResolvedValue({ data: many(SUBJECTS_PAGE_LIMIT), error: null });
+  // getSubjects walks every page, so a long list is still a real count.
+  it('is known past the API page size', async () => {
+    vi.mocked(getSubjects).mockResolvedValue({ data: many(150), error: null });
     const { result } = renderHook(() => useSubjects(APPLIED, true));
 
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.total).toBeNull();
+    expect(result.current.total).toBe(150);
   });
 
   it('is unknown when the request fails', async () => {

@@ -8,7 +8,6 @@ vi.mock('@/shared/services/api', () => ({
   getCareers: vi.fn(),
   getSubjects: vi.fn(),
   getFacultyLinks: vi.fn(),
-  SUBJECTS_PAGE_LIMIT: 100,
 }));
 
 import {

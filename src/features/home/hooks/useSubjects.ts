@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getSubjects, SUBJECTS_PAGE_LIMIT } from '@/shared/services/api';
+import { getSubjects } from '@/shared/services/api';
 import type { Subject } from '@/features/home/types/subjects';
 import type { AppliedFilters, FilterOption } from '@/features/home/types/filter';
 
@@ -10,8 +10,7 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
   const [filteredSubjects, setFilteredSubjects] = useState<Subject[]>([]);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [loading, setLoading] = useState(true);
-  // False when the fetch failed or came back as a full page: the count of what
-  // was fetched may not be the real one.
+  // False when the fetch failed: then the count of what was fetched isn't real.
   const [complete, setComplete] = useState(false);
 
   // Fetch from API whenever backend-supported filters change.
@@ -33,7 +32,7 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
     getSubjects(Object.keys(params).length ? params : undefined).then((result) => {
       if (cancelled) return;
       setFetchedSubjects(result.error === null ? result.data : []);
-      setComplete(result.error === null && result.data.length < SUBJECTS_PAGE_LIMIT);
+      setComplete(result.error === null);
       setLoading(false);
     });
 

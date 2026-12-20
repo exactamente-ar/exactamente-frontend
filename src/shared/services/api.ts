@@ -341,49 +341,21 @@ export function getCareerPlans(careerId: string): Promise<ApiResult<CareerPlan[]
   });
 }
 
-/**
- * Page size `getSubjects` asks for. A response that comes back this full may
- * be hiding more subjects on the next page.
- */
-export const SUBJECTS_PAGE_LIMIT = 100;
-
-export function getSubjects(params?: Record<string, string>): Promise<ApiResult<Subject[]>> {
-  const url = new URL(`${BASE_URL}/api/v1/subjects`);
-  url.searchParams.set('limit', String(SUBJECTS_PAGE_LIMIT));
-  if (params) {
-    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  }
-  const key = url.toString();
-  return withCache(key, async () => {
-    try {
-      const response = await fetch(key);
-      if (!response.ok) return { data: [], error: `Request failed with status ${response.status}` };
-      const json: BackendPaginatedResponse<BackendSubject> = await response.json();
-      return { data: json.data.map(mapSubject), error: null };
-    } catch (err) {
-      return {
-        data: [],
-        error: err instanceof Error ? err.message : 'Unknown error fetching subjects',
-      };
-    }
-  });
-}
-
 // Tope de `limit` que acepta GET /subjects (subjectFiltersSchema en el backend).
 const SUBJECTS_MAX_LIMIT = 100;
 
 /**
- * Todas las materias, recorriendo cada página del listado.
- *
- * A diferencia de `getSubjects`, no se corta en la primera página: lo usan el
- * índice `/materias` y el sitemap, que tienen que listar el catálogo completo.
- * Si falla cualquier página devuelve error en vez de un listado parcial.
+ * Every subject matching `params`, walking each page of the listing so the
+ * result is never cut at the backend's page size. If any page fails it returns
+ * an error instead of a partial list.
  */
-export function getAllSubjects(): Promise<ApiResult<Subject[]>> {
+export function getSubjects(params?: Record<string, string>): Promise<ApiResult<Subject[]>> {
   const baseUrl = new URL(`${BASE_URL}/api/v1/subjects`);
   baseUrl.searchParams.set('limit', String(SUBJECTS_MAX_LIMIT));
-  const key = `${baseUrl.toString()}&all=true`;
-  return withCache(key, async () => {
+  if (params) {
+    for (const [k, v] of Object.entries(params)) baseUrl.searchParams.set(k, v);
+  }
+  return withCache(baseUrl.toString(), async () => {
     try {
       const subjects: Subject[] = [];
       let page = 1;
@@ -408,6 +380,13 @@ export function getAllSubjects(): Promise<ApiResult<Subject[]>> {
       };
     }
   });
+}
+
+/**
+ * El catálogo completo, sin filtros: lo usan el índice `/materias` y el sitemap.
+ */
+export function getAllSubjects(): Promise<ApiResult<Subject[]>> {
+  return getSubjects();
 }
 
 export async function getSubjectById(id: string): Promise<Subject | null> {
