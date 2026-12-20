@@ -27,7 +27,7 @@ function FacultyHero({ faculty, loading, children }: Props) {
   const Wrapper = faculty ? 'section' : 'div';
 
   return (
-    <Wrapper aria-labelledby={faculty ? titleId : undefined} className='mb-6 md:mb-8'>
+    <Wrapper aria-labelledby={faculty ? titleId : undefined} className='mb-3 md:mb-4'>
       <div className='relative isolate flex flex-col gap-6 overflow-hidden rounded-[20px] border border-white/10 bg-gradient-to-br from-zinc-800/50 to-zinc-950/95 px-6.5 py-5 md:gap-7 md:rounded-3xl md:pt-10 md:pb-8'>
         {faculty?.imageUrl && (
           <>
