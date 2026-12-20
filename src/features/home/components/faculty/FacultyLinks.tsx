@@ -10,7 +10,8 @@ type Props = {
   faculty: Faculty | null;
 };
 
-const BLOCK_CLASS = 'mt-16 border-t border-white/10 pt-8';
+// Same top spacing as the sponsors section (py-16 md:py-20), with no divider.
+const BLOCK_CLASS = 'pt-16 md:pt-20';
 const COLUMNS_CLASS = 'grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3';
 const COLUMN_CLASS = 'flex min-w-0 flex-col gap-4';
 const CARD_CLASS =
@@ -48,8 +49,8 @@ function FacultyLinks({ faculty }: Props) {
 function FacultyLinksLoading() {
   return (
     <div data-testid='faculty-links-loading' aria-hidden='true' className={BLOCK_CLASS}>
-      <div className='mb-2 h-6 w-40 animate-pulse rounded bg-zinc-800/60 motion-reduce:animate-none' />
-      <div className='mb-6 h-4 w-72 max-w-full animate-pulse rounded bg-zinc-800/40 motion-reduce:animate-none' />
+      <div className='mx-auto mb-3 h-9 w-72 max-w-full animate-pulse rounded bg-zinc-800/60 motion-reduce:animate-none' />
+      <div className='mx-auto mb-10 h-4 w-80 max-w-full animate-pulse rounded bg-zinc-800/40 motion-reduce:animate-none' />
       <div className={COLUMNS_CLASS}>
         {[0, 1, 2].map((key) => (
           <div
@@ -82,10 +83,11 @@ function FacultyLinksBlock({ name, sections }: { name: string; sections: Faculty
 
   return (
     <section aria-labelledby={headingId} className={BLOCK_CLASS}>
-      <h2 id={headingId} className='text-lg font-semibold text-foreground'>
-        Links de {name}
+      {/* Same look as the "Con el apoyo de" section title. */}
+      <h2 id={headingId} className='text-center text-3xl font-bold text-foreground sm:text-4xl'>
+        Links de <span className='gradient-text'>{name}</span>
       </h2>
-      <p className='mt-1 mb-6 text-[15px] text-foreground-muted'>
+      <p className='mt-3 mb-10 text-center text-[15px] text-foreground-muted'>
         Sitios, trámites y grupos que usan los estudiantes.
       </p>
       <div className={COLUMNS_CLASS}>

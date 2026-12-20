@@ -60,7 +60,10 @@ describe('FacultyLinks', () => {
     render(<FacultyLinks faculty={exactas} />);
 
     const region = await screen.findByRole('region', { name: 'Links de Exactas' });
-    expect(within(region).getByRole('heading', { level: 2 })).toHaveTextContent('Links de Exactas');
+    const heading = within(region).getByRole('heading', { level: 2 });
+    expect(heading).toHaveTextContent('Links de Exactas');
+    // Same look as the "Con el apoyo de" section title: the faculty in gradient.
+    expect(within(heading).getByText('Exactas')).toHaveClass('gradient-text');
     expect(
       within(region).getByText('Sitios, trámites y grupos que usan los estudiantes.'),
     ).toBeInTheDocument();
