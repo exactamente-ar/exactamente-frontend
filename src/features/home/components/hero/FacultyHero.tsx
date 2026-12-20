@@ -126,7 +126,7 @@ function FacultyHero({ faculty, loading }: Props) {
           <div className='mt-1 flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3'>
             <a
               href='#materias'
-              className='gradient-bg flex rounded-xl p-px font-bold text-white duration-200 hover:scale-105'
+              className='gradient-bg flex rounded-xl p-px font-bold text-white duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
             >
               <span className='flex flex-1 items-center justify-center gap-2 rounded-[11px] bg-black/40 px-5 py-3'>
                 <Search aria-hidden='true' className='size-[18px]' />

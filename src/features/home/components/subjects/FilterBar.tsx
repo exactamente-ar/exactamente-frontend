@@ -37,7 +37,7 @@ const PillToggleGroup = React.memo(function PillToggleGroup({
               type='button'
               disabled={disabled || undefined}
               onClick={() => onChange(opt.value)}
-              className={`px-3 py-1.5 text-sm font-medium rounded-full border transition-colors whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none ${
+              className={`px-3 py-1.5 text-sm font-medium rounded-full border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40 disabled:pointer-events-none ${
                 active
                   ? 'bg-zinc-700 border-zinc-600 text-white'
                   : 'bg-transparent border-zinc-600 text-zinc-400 hover:border-zinc-500'

@@ -253,6 +253,15 @@ describe('FacultyHero', () => {
     window.removeEventListener(OPEN_FACULTY_CHANGE_EVENT, onOpen);
   });
 
+  it('"Explorar materias" shows a visible keyboard focus ring', () => {
+    render(<FacultyHero faculty={exactas} loading={false} />);
+
+    expect(screen.getByRole('link', { name: 'Explorar materias' })).toHaveClass(
+      'focus-visible:outline-2',
+      'focus-visible:outline-white',
+    );
+  });
+
   it('fetches the links of the new faculty when it changes', async () => {
     const { rerender } = render(<FacultyHero faculty={exactas} loading={false} />);
     await screen.findByRole('button', { name: /Trámites/ });
