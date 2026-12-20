@@ -2,6 +2,8 @@ import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { buildFilterSearchParams, readInitialFilters, useFilterState } from './useFilterState';
 import type { AppliedFilters } from '@/features/home/types/filter';
+import { readStoredCareer, writeStoredCareer } from '@/features/home/utils/storedCareer';
+import { STORED_FACULTY_KEY } from '@/features/home/utils/storedFaculty';
 
 function setUrl(search: string) {
   window.history.replaceState(null, '', search || '/');
@@ -19,6 +21,7 @@ const EMPTY: AppliedFilters = {
 
 beforeEach(() => {
   setUrl('/');
+  localStorage.clear();
 });
 
 afterEach(() => {
@@ -46,6 +49,30 @@ describe('readInitialFilters — prioridad de origen', () => {
     expect(applied.universityId).toBe('uStored');
     expect(applied.facultyId).toBe('fStored');
     expect(applied.careerId).toBe('');
+  });
+
+  it('without a URL, restores the stored career and plan of the stored faculty', () => {
+    const { applied } = readInitialFilters(
+      { universityId: 'uDef', facultyId: 'fDef', careerId: 'cDef' },
+      { universityId: 'uStored', facultyId: 'fStored' },
+      { careerId: 'cStored', planId: 'pStored' },
+    );
+    expect(applied).toMatchObject({
+      facultyId: 'fStored',
+      careerId: 'cStored',
+      planId: 'pStored',
+    });
+  });
+
+  it('the URL wins over the stored career', () => {
+    setUrl('?university=uUrl&faculty=fUrl');
+    const { applied } = readInitialFilters(
+      null,
+      { universityId: 'uStored', facultyId: 'fStored' },
+      { careerId: 'cStored', planId: 'pStored' },
+    );
+    expect(applied.careerId).toBe('');
+    expect(applied.planId).toBe('');
   });
 
   it('sin URL ni guardada, cae en el default scope', () => {
@@ -148,5 +175,72 @@ describe('useFilterState', () => {
     expect(result.current.applied.facultyId).toBe('f9');
     expect(result.current.applied.careerId).toBe('');
     expect(result.current.applied.search).toBe('');
+  });
+
+  it('restores the stored faculty career after mount, never on the first render', () => {
+    localStorage.setItem(
+      STORED_FACULTY_KEY,
+      JSON.stringify({ universityId: 'u1', facultyId: 'f1' }),
+    );
+    writeStoredCareer('f1', { careerId: 'c1', planId: 'c1-2024' });
+    const renders: AppliedFilters[] = [];
+    const { result } = renderHook(() => {
+      const state = useFilterState(null);
+      renders.push(state.applied);
+      return state;
+    });
+
+    expect(renders[0]).toEqual(EMPTY);
+    expect(result.current.applied).toMatchObject({
+      facultyId: 'f1',
+      careerId: 'c1',
+      planId: 'c1-2024',
+    });
+  });
+
+  it('remembers the chosen career and plan for the applied faculty', () => {
+    const { result } = renderHook(() => useFilterState(null));
+
+    act(() => {
+      result.current.commitFilter('facultyId', 'f1');
+      result.current.commitFilter('careerId', 'c1');
+      result.current.commitFilter('planId', 'c1-2011');
+    });
+
+    expect(readStoredCareer('f1')).toEqual({ careerId: 'c1', planId: 'c1-2011' });
+  });
+
+  it("changing faculty brings back that faculty's career, not the previous one", () => {
+    writeStoredCareer('f2', { careerId: 'c2', planId: 'c2-2020' });
+    const { result } = renderHook(() => useFilterState(null));
+
+    act(() => {
+      result.current.commitFilter('facultyId', 'f1');
+      result.current.commitFilter('careerId', 'c1');
+    });
+    act(() => {
+      result.current.commitFilter('facultyId', 'f2');
+    });
+    expect(result.current.applied).toMatchObject({ careerId: 'c2', planId: 'c2-2020' });
+
+    act(() => {
+      result.current.commitFilter('facultyId', 'f3');
+    });
+    expect(result.current.applied).toMatchObject({ careerId: '', planId: '' });
+    expect(readStoredCareer('f1')).toEqual({ careerId: 'c1', planId: '' });
+  });
+
+  it('clearAll forgets the stored career of the faculty', () => {
+    const { result } = renderHook(() => useFilterState(null));
+    act(() => {
+      result.current.commitFilter('facultyId', 'f1');
+      result.current.commitFilter('careerId', 'c1');
+    });
+
+    act(() => {
+      result.current.clearAll();
+    });
+
+    expect(readStoredCareer('f1')).toBeNull();
   });
 });

@@ -19,6 +19,7 @@ import {
   getUniversities,
 } from '@/shared/services/api';
 import { STORED_FACULTY_KEY } from '@/features/home/utils/storedFaculty';
+import { readStoredCareer, writeStoredCareer } from '@/features/home/utils/storedCareer';
 import { getCurrentFaculty } from '@/features/home/utils/currentFaculty';
 import { openFacultyChange } from '@/features/home/utils/facultyDialogEvents';
 import SubjectsView from './SubjectsView';
@@ -197,5 +198,74 @@ describe('SubjectsView — count and clear', () => {
       expect(vi.mocked(getSubjects)).toHaveBeenLastCalledWith({ facultyId: 'f2' }),
     );
     expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
+  });
+});
+
+describe('SubjectsView — remembered career and plan', () => {
+  const subjectIn = (planIds: string[]) => ({
+    id: 's1',
+    title: 'Álgebra',
+    shortName: 'ALG',
+    description: '',
+    url: '/s1',
+    urlMoodle: '',
+    urlPrograma: '',
+    correlatives: [],
+    required: [],
+    quadmester: 1,
+    year: 1,
+    careers: planIds.map((planId) => ({
+      careerId: 'c1',
+      planId,
+      year: 1,
+      quadmester: 1,
+      careerName: 'Ingeniería de Sistemas',
+      facultyId: 'f1',
+      facultyName: 'Exactas',
+      universityName: 'UNICEN',
+    })),
+    resourceCounts: { resumen: 0, parcial: 0, final: 0 },
+  });
+
+  it('comes back to the career and plan chosen in the stored faculty', async () => {
+    storeFaculty('f1');
+    writeStoredCareer('f1', { careerId: 'c1', planId: 'c1-2011' });
+    vi.mocked(getSubjects).mockResolvedValue(ok([subjectIn(['c1-2011', 'c1-2024'])]));
+    render(<SubjectsView />);
+
+    await waitFor(() =>
+      expect(vi.mocked(getSubjects)).toHaveBeenLastCalledWith(
+        expect.objectContaining({ facultyId: 'f1', careerId: 'c1' }),
+      ),
+    );
+    expect(
+      await screen.findByText('Plan 2011', { selector: '[role="combobox"] span' }),
+    ).toBeInTheDocument();
+    expect(readStoredCareer('f1')).toEqual({ careerId: 'c1', planId: 'c1-2011' });
+  });
+
+  it('drops a stored career the faculty no longer has', async () => {
+    storeFaculty('f1');
+    writeStoredCareer('f1', { careerId: 'gone', planId: 'gone-2020' });
+    render(<SubjectsView />);
+
+    await waitFor(() => expect(readStoredCareer('f1')).toBeNull());
+    await waitFor(() =>
+      expect(vi.mocked(getSubjects)).toHaveBeenLastCalledWith({ facultyId: 'f1' }),
+    );
+  });
+
+  it('replaces a stored plan the career no longer has with the default one', async () => {
+    storeFaculty('f1');
+    writeStoredCareer('f1', { careerId: 'c1', planId: 'c1-1990' });
+    vi.mocked(getSubjects).mockResolvedValue(ok([subjectIn(['c1-2011', 'c1-2024'])]));
+    render(<SubjectsView />);
+
+    expect(
+      await screen.findByText('Plan 2024', { selector: '[role="combobox"] span' }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(readStoredCareer('f1')).toEqual({ careerId: 'c1', planId: 'c1-2024' }),
+    );
   });
 });
