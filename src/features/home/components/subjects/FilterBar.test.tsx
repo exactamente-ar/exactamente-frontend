@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
@@ -103,5 +103,71 @@ describe('FilterBar — "Limpiar filtros"', () => {
     await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
 
     expect(clearAll).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('FilterBar — "/" shortcut', () => {
+  const scrollIntoView = vi.fn();
+  beforeEach(() => {
+    scrollIntoView.mockClear();
+    Element.prototype.scrollIntoView = scrollIntoView;
+  });
+
+  it('focuses and reveals the search when "/" is pressed outside a field', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    const search = screen.getByPlaceholderText('Buscar una materia');
+
+    await user.keyboard('/');
+
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('');
+    expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('prevents the default "/" (Firefox quick find)', () => {
+    renderBar();
+
+    const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('leaves "/" alone while typing in another field', async () => {
+    const user = userEvent.setup();
+    render(<textarea aria-label='notas' />);
+    renderBar();
+    const notes = screen.getByRole('textbox', { name: 'notas' });
+
+    await user.click(notes);
+    await user.keyboard('/');
+
+    expect(notes).toHaveFocus();
+    expect(notes).toHaveValue('/');
+  });
+
+  it('ignores "/" with a modifier key', () => {
+    renderBar();
+
+    const event = new KeyboardEvent('keydown', {
+      key: '/',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.body.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(screen.getByPlaceholderText('Buscar una materia')).not.toHaveFocus();
+  });
+
+  it('exposes the shortcut and hides its visual hint from assistive tech', () => {
+    renderBar();
+    const search = screen.getByPlaceholderText('Buscar una materia');
+
+    expect(search).toHaveAttribute('aria-keyshortcuts', '/');
+    const hint = screen.getByText('/', { selector: 'kbd' });
+    expect(hint).toHaveAttribute('aria-hidden', 'true');
   });
 });
