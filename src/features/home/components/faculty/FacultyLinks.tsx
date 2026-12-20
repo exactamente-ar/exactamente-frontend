@@ -3,7 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { useFacultyLinks } from '@/features/home/hooks/useFacultyLinks';
 import { useMediaQuery } from '@/features/home/hooks/useMediaQuery';
 import { balanceColumns } from '@/features/home/utils/balanceColumns';
-import { linkSectionColors } from '@/features/home/utils/linkSectionColors';
+import { linkSectionBackground } from '@/features/home/utils/linkSectionColors';
 import type { Faculty, FacultyLinkSection } from '@/shared/services/api';
 
 type Props = {
@@ -23,8 +23,7 @@ const DESKTOP_QUERY = '(min-width: 768px)';
 const TWO_COLUMNS_QUERY = '(min-width: 640px)';
 const THREE_COLUMNS_QUERY = '(min-width: 1024px)';
 
-const VEIL =
-  'linear-gradient(180deg, rgba(12,12,14,0.15) 0%, rgba(12,12,14,0.75) 45%, rgba(12,12,14,0.92) 100%)';
+const VEIL = 'linear-gradient(180deg, rgba(12,12,14,0.35) 0%, rgba(12,12,14,0.6) 100%)';
 
 /**
  * The faculty links grouped by section, one illustrated card per section.
@@ -117,7 +116,7 @@ function LinkSectionCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
-  const [glowA, glowB] = linkSectionColors(section.name);
+  const glow = linkSectionBackground(section.name);
 
   const hiddenCount = Math.max(0, section.links.length - visibleCount);
   const shownLinks = expanded ? section.links : section.links.slice(0, visibleCount);
@@ -129,9 +128,7 @@ function LinkSectionCard({
         // Soft radial gradients instead of a blur filter: filters on these
         // layers didn't paint in some browsers.
         className='absolute inset-0 -z-10 opacity-25'
-        style={{
-          background: `radial-gradient(120% 90% at 90% 0%, ${glowA} 0%, transparent 60%), radial-gradient(90% 80% at 0% 0%, ${glowB} 0%, transparent 55%)`,
-        }}
+        style={{ background: glow.css }}
       />
       <div aria-hidden='true' className='absolute inset-0 -z-10' style={{ background: VEIL }} />
 

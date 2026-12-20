@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRAND_COLORS, linkSectionColors } from './linkSectionColors';
+import { BRAND_COLORS, linkSectionBackground, linkSectionColors } from './linkSectionColors';
 
 const { purple, pink, yellow, teal } = BRAND_COLORS;
 const SITES = [teal, purple];
@@ -55,5 +55,36 @@ describe('linkSectionColors', () => {
   it('falls back to its own pair for unknown names', () => {
     expect(linkSectionColors('Trámites')).toEqual(FALLBACK);
     expect(linkSectionColors('')).toEqual(FALLBACK);
+  });
+});
+
+describe('linkSectionBackground', () => {
+  const production = [
+    'Sitios de la facultad',
+    'Ingreso',
+    'Cursada',
+    'Material de estudio',
+    'Grupos de estudio',
+    'Clases particulares',
+    'Reglamentaciones',
+  ];
+
+  it('gives every production section its own glow shape, not just other colors', () => {
+    const shapes = production.map((name) => linkSectionBackground(name).pattern);
+    expect(new Set(shapes).size).toBe(production.length);
+  });
+
+  it('paints the section colors into its CSS background', () => {
+    const { css } = linkSectionBackground('Ingreso');
+    expect(css).toContain(yellow);
+    expect(css).toContain(pink);
+  });
+
+  it('keeps the same shape for the same unknown name, and varies it across names', () => {
+    expect(linkSectionBackground('Trámites').pattern).toBe(
+      linkSectionBackground('Trámites').pattern,
+    );
+    const unknown = ['Trámites', 'Becas', 'Deportes', 'Comedor', 'Extensión', 'Pasantías'];
+    expect(new Set(unknown.map((n) => linkSectionBackground(n).pattern)).size).toBeGreaterThan(1);
   });
 });
