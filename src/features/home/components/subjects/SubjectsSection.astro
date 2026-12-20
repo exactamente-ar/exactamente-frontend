@@ -4,26 +4,16 @@ import SponsorsStrip from '@/features/home/components/sponsors/SponsorsStrip.ast
 import SubjectsView from './SubjectsView';
 ---
 
-<ContainerSection id='subjects' className='py-30 relative'>
-  {/* The faculty hero (inside the island) owns the page h1, so this heading is an h2. */}
-  <SubjectsView client:load>
-    <div
-      id='materias'
-      class='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8 scroll-mt-28'
-    >
-      <h2 class='text-xl font-bold text-foreground sm:text-3xl text-center md:text-left'>
-        Explora las Materias de
-        <span class='gradient-text'> tu Carrera </span>
-      </h2>
-      <SponsorsStrip />
-    </div>
-  </SubjectsView>
-  {/* Link plano para los crawlers que no ejecutan JS y no ven el listado de la isla. */}
-  <p class='mt-10 text-center'>
+<ContainerSection id='subjects' className='pt-24 pb-20 md:pt-28 relative'>
+  {/* The island owns the outline: the faculty hero h1, then the subjects and links h2s. */}
+  <SubjectsView client:load />
+  <div class='mt-12 flex flex-col items-center gap-6'>
+    <SponsorsStrip />
+    {/* Link plano para los crawlers que no ejecutan JS y no ven el listado de la isla. */}
     <a
       href='/materias'
       class='text-sm font-semibold text-zinc-400 hover:text-zinc-200 underline underline-offset-4 transition-colors duration-200'
       >Ver todas las materias</a
     >
-  </p>
+  </div>
 </ContainerSection>

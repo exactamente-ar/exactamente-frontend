@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 
 describe('FacultyHero', () => {
-  it('shows the faculty name as the page title, with its description and image', () => {
+  it('shows the faculty name as the page title, with its logo and background image', () => {
     const { container } = render(<FacultyHero faculty={exactas} loading={false} />);
 
     // The eyebrow is visual only; screen readers hear the full name in the h1.
@@ -33,11 +33,14 @@ describe('FacultyHero', () => {
       'aria-hidden',
       'true',
     );
-    expect(screen.getByText(exactas.description!)).toBeInTheDocument();
+    // Compact: the search right below the name matters more than the blurb.
+    expect(screen.queryByText(exactas.description!)).not.toBeInTheDocument();
     expect(screen.getByTestId('faculty-hero-background')).toHaveAttribute('src', exactas.imageUrl);
     const logo = screen.getByTestId('faculty-logo');
     expect(logo).toHaveAttribute('src', exactas.logoUrl);
     expect(logo).toHaveClass('object-contain');
+    // A small logo beside the name, not a big circle that pushes the search down.
+    expect(logo.parentElement).toHaveClass('size-12', 'md:size-16', 'bg-white');
     expect(container.querySelectorAll('img')).toHaveLength(2);
   });
 
@@ -106,33 +109,52 @@ describe('FacultyHero', () => {
     expect(screen.queryByText('Facultad de')).not.toBeInTheDocument();
   });
 
-  // The header already has both: the faculty chip opens the change dialog and
-  // "Subir Recurso" links to the upload. The hero keeps one action.
-  it('only offers "Explorar materias", without repeating the header actions', () => {
+  // The search is right there, and the header has the faculty chip and
+  // "Subir Recurso": the hero has no call to action of its own.
+  it('offers no actions of its own', () => {
     render(<FacultyHero faculty={exactas} loading={false} />);
 
-    expect(screen.getByRole('link', { name: 'Explorar materias' })).toHaveAttribute(
-      'href',
-      '#materias',
-    );
-    expect(screen.queryByRole('button', { name: /Cambiar de facultad/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Subir un recurso/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('"Explorar materias" shows a visible keyboard focus ring', () => {
-    render(<FacultyHero faculty={exactas} loading={false} />);
-
-    expect(screen.getByRole('link', { name: 'Explorar materias' })).toHaveClass(
-      'focus-visible:outline-2',
-      'focus-visible:outline-white',
+  it('shows what it is given (the search and filters) inside the card, under the name', () => {
+    render(
+      <FacultyHero faculty={exactas} loading={false}>
+        <input aria-label='Buscar' />
+      </FacultyHero>,
     );
+
+    const hero = screen.getByRole('region', { name: 'Facultad de Ciencias Exactas' });
+    const search = screen.getByRole('textbox', { name: 'Buscar' });
+    expect(hero.contains(search)).toBe(true);
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(title.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('while the faculty loads shows a busy placeholder, and nothing if it never arrives', () => {
-    const { rerender, container } = render(<FacultyHero faculty={null} loading />);
-    expect(screen.getByTestId('faculty-hero-loading')).toHaveAttribute('aria-busy', 'true');
+  // The search never waits for the faculty: only the name part is a placeholder.
+  it('while the faculty loads shows a busy placeholder for the name, and the search', () => {
+    render(
+      <FacultyHero faculty={null} loading>
+        <input aria-label='Buscar' />
+      </FacultyHero>,
+    );
 
-    rerender(<FacultyHero faculty={null} loading={false} />);
-    expect(container).toBeEmptyDOMElement();
+    const placeholder = screen.getByTestId('faculty-hero-loading');
+    expect(placeholder).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Buscar' })).toBeInTheDocument();
+  });
+
+  it('without a faculty still shows the search, with no name or placeholder', () => {
+    render(
+      <FacultyHero faculty={null} loading={false}>
+        <input aria-label='Buscar' />
+      </FacultyHero>,
+    );
+
+    expect(screen.queryByTestId('faculty-hero-loading')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Buscar' })).toBeInTheDocument();
   });
 });

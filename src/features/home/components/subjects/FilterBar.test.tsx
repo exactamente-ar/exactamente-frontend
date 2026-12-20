@@ -34,17 +34,9 @@ function renderBar(props: Partial<ComponentProps<typeof FilterBar>> = {}) {
   const handlers = {
     commitFilter: vi.fn(),
     setSearch: vi.fn(),
-    clearAll: vi.fn(),
   };
   render(
-    <FilterBar
-      applied={APPLIED}
-      options={OPTIONS}
-      scopeError={null}
-      resultCount={null}
-      {...handlers}
-      {...props}
-    />,
+    <FilterBar applied={APPLIED} options={OPTIONS} scopeError={null} {...handlers} {...props} />,
   );
   return handlers;
 }
@@ -61,48 +53,54 @@ describe('FilterBar — focus', () => {
   });
 });
 
-describe('FilterBar — result count', () => {
-  it('announces how many subjects match, politely', () => {
-    renderBar({ resultCount: 12 });
+describe('FilterBar — search', () => {
+  it('labels the search with what can be found, as a search landmark', () => {
+    renderBar();
 
-    const status = screen.getByRole('status');
-    expect(status).toHaveTextContent('12 materias');
-    expect(status).toHaveAttribute('aria-live', 'polite');
+    const search = screen.getByLabelText('Buscá parciales, apuntes y resúmenes de tu materia');
+    expect(search.tagName).toBe('INPUT');
+    expect(search).toHaveAttribute('placeholder', 'Buscar una materia');
+    expect(screen.getByRole('search')).toContainElement(search);
   });
 
-  it('uses the singular for one subject', () => {
-    renderBar({ resultCount: 1 });
+  it('types into the search', async () => {
+    const user = userEvent.setup();
+    const { setSearch } = renderBar();
 
-    expect(screen.getByRole('status')).toHaveTextContent(/^1 materia$/);
-  });
+    await user.type(screen.getByRole('textbox', { name: /Buscá parciales/ }), 'a');
 
-  it('shows no number while the count is unknown, keeping the live region', () => {
-    renderBar({ resultCount: null });
-
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(setSearch).toHaveBeenCalledWith('a');
   });
 });
 
-describe('FilterBar — "Limpiar filtros"', () => {
-  it('is hidden when only the faculty scope is applied', () => {
-    renderBar();
+describe('FilterBar — chips', () => {
+  it('marks the selected year chip as pressed, with a solid light fill', () => {
+    renderBar({ applied: { ...APPLIED, year: 1 } });
 
-    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
+    const [year] = screen.getAllByRole('button', { name: '1º' });
+    const [all] = screen.getAllByRole('button', { name: 'Todos' });
+    expect(year).toHaveAttribute('aria-pressed', 'true');
+    expect(year).toHaveClass('bg-foreground', 'text-zinc-950');
+    expect(all).toHaveAttribute('aria-pressed', 'false');
+    expect(all).toHaveClass('bg-white/[0.06]');
+    expect(all).not.toHaveClass('border');
   });
 
-  it.each<[string, Partial<AppliedFilters>]>([
-    ['search', { search: 'álgebra' }],
-    ['career', { careerId: 'c1' }],
-    ['plan', { careerId: 'c1', planId: 'c1-2024' }],
-    ['year', { year: 1 }],
-    ['quadmester', { quadmester: 2 }],
-  ])('shows up with an active %s filter and clears them', async (_, extra) => {
+  it('chips are at least 44px tall on touch screens', () => {
+    renderBar();
+
+    for (const chip of screen.getAllByRole('button', { name: /^(Todos|1º|2º)$/ })) {
+      expect(chip).toHaveClass('min-h-11');
+    }
+  });
+
+  it('commits the chosen year', async () => {
     const user = userEvent.setup();
-    const { clearAll } = renderBar({ applied: { ...APPLIED, ...extra } });
+    const { commitFilter } = renderBar();
 
-    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    await user.click(screen.getAllByRole('button', { name: '1º' })[0]);
 
-    expect(clearAll).toHaveBeenCalledTimes(1);
+    expect(commitFilter).toHaveBeenCalledWith('year', 1);
   });
 });
 

@@ -112,17 +112,23 @@ describe('SubjectsView — hero de facultad', () => {
     await waitFor(() => expect(getCurrentFaculty()?.id).toBe('f1'));
   });
 
-  it('renders the section content passed by the page between the hero and the filters', async () => {
+  it('puts the search and filters first, inside the hero card', async () => {
     storeFaculty('f1');
-    render(
-      <SubjectsView>
-        <h2>Explorá las materias</h2>
-      </SubjectsView>,
-    );
+    render(<SubjectsView />);
 
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Explorá las materias' }),
-    ).toBeInTheDocument();
+    const hero = await screen.findByRole('region', { name: 'Facultad de Ciencias Exactas' });
+    const search = screen.getByRole('textbox', { name: /Buscá parciales/ });
+    expect(hero).toContainElement(search);
+    expect(hero).toContainElement(screen.getByRole('combobox', { name: 'Carrera' }));
+    // The count and "Limpiar filtros" head the list, outside the card.
+    expect(hero).not.toContainElement(screen.getByRole('status'));
+  });
+
+  it('shows the search even when the faculties fail to load', async () => {
+    vi.mocked(getUniversities).mockResolvedValue({ data: [], error: 'boom' });
+    render(<SubjectsView />);
+
+    expect(await screen.findByRole('textbox', { name: /Buscá parciales/ })).toBeInTheDocument();
   });
 
   it('changing faculty from the header chip updates the hero and the filters without a reload', async () => {
