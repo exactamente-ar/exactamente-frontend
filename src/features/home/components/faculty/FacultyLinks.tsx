@@ -126,7 +126,7 @@ function LinkSectionCard({
         aria-hidden='true'
         // Soft radial gradients instead of a blur filter: filters on these
         // layers didn't paint in some browsers.
-        className='absolute inset-0 -z-10 opacity-40'
+        className='absolute inset-0 -z-10 opacity-25'
         style={{
           background: `radial-gradient(120% 90% at 90% 0%, ${glowA} 0%, transparent 60%), radial-gradient(90% 80% at 0% 0%, ${glowB} 0%, transparent 55%)`,
         }}
