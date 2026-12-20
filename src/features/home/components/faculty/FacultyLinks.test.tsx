@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -20,33 +20,50 @@ const exactas: Faculty = {
   description: null,
 };
 
+const links = (prefix: string, count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    id: `${prefix}${i + 1}`,
+    label: `${prefix} ${i + 1}`,
+    url: `https://${prefix.toLowerCase()}${i + 1}.test`,
+  }));
+
 const sections = [
-  {
-    id: 's1',
-    name: 'Trámites',
-    links: [
-      { id: 'l1', label: 'SIU Guaraní', url: 'https://guarani.test' },
-      { id: 'l2', label: 'Equivalencias', url: 'https://equivalencias.test' },
-    ],
-  },
-  {
-    id: 's2',
-    name: 'Comunidad',
-    links: [{ id: 'l3', label: 'Biblioteca', url: 'https://bib.test' }],
-  },
+  { id: 's1', name: 'Sitios de la facultad', links: links('Sitio', 6) },
+  { id: 's2', name: 'Ingreso', links: links('Ingreso', 2) },
 ];
+
+/** Viewport at or above `md` (768px) when `desktop`, below it otherwise. */
+function setViewport(desktop: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: desktop && query === '(min-width: 768px)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
+  setViewport(true);
   vi.mocked(getFacultyLinks).mockResolvedValue(ok(sections));
 });
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const findCard = async (name: string) =>
+  (await screen.findByRole('heading', { level: 3, name })).closest('article')!;
+
 describe('FacultyLinks', () => {
-  it('titles the block with the faculty short name, as a second-level heading', async () => {
+  it('titles the block with the faculty short name, with a subtitle', async () => {
     render(<FacultyLinks faculty={exactas} />);
 
     const region = await screen.findByRole('region', { name: 'Links de Exactas' });
     expect(within(region).getByRole('heading', { level: 2 })).toHaveTextContent('Links de Exactas');
+    expect(
+      within(region).getByText('Sitios, trámites y grupos que usan los estudiantes.'),
+    ).toBeInTheDocument();
   });
 
   it('falls back to the full name when the faculty has no short name', async () => {
@@ -57,84 +74,70 @@ describe('FacultyLinks', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows one menu trigger per section with just its name, no counters', async () => {
+  it('shows each section as a card titled with its name', async () => {
     render(<FacultyLinks faculty={exactas} />);
 
     const region = await screen.findByRole('region', { name: 'Links de Exactas' });
-    const tramites = within(region).getByRole('button', { name: 'Trámites' });
-    const comunidad = within(region).getByRole('button', { name: 'Comunidad' });
-
-    expect(tramites).toHaveTextContent(/^Trámites$/);
-    expect(comunidad).toHaveTextContent(/^Comunidad$/);
-    expect(tramites).toHaveAttribute('aria-haspopup', 'menu');
-    expect(tramites).toHaveAttribute('aria-expanded', 'false');
-    expect(within(region).queryByRole('link')).not.toBeInTheDocument();
-  });
-
-  it('triggers look like links but keep a visible focus ring and a 44px target', async () => {
-    render(<FacultyLinks faculty={exactas} />);
-
-    const tramites = await screen.findByRole('button', { name: 'Trámites' });
-    expect(tramites).toHaveClass(
-      'underline',
-      'min-h-11',
-      'focus-visible:outline-2',
-      'focus-visible:outline-white',
-    );
-  });
-
-  it('opens the section links as menu items that are real links to a new tab', async () => {
-    const user = userEvent.setup();
-    render(<FacultyLinks faculty={exactas} />);
-    const region = await screen.findByRole('region', { name: 'Links de Exactas' });
-
-    await user.click(within(region).getByRole('button', { name: 'Trámites' }));
-
-    const menu = screen.getByRole('menu', { name: 'Trámites' });
-    expect(within(menu).getAllByRole('menuitem')).toHaveLength(2);
-    const guarani = within(menu).getByRole('menuitem', { name: 'SIU Guaraní (pestaña nueva)' });
-    expect(guarani.tagName).toBe('A');
-    expect(guarani).toHaveAttribute('href', 'https://guarani.test');
-    expect(guarani).toHaveAttribute('target', '_blank');
-    expect(guarani).toHaveAttribute('rel', 'noopener noreferrer');
+    const titles = within(region).getAllByRole('heading', { level: 3 });
+    expect(titles.map((title) => title.textContent)).toEqual(['Sitios de la facultad', 'Ingreso']);
     expect(getFacultyLinks).toHaveBeenCalledWith('f1');
-    // The menu floats in a portal, so opening it never moves the layout.
-    expect(region.contains(menu)).toBe(false);
   });
 
-  it('works from the keyboard: Enter opens, arrows move, Escape closes back on the trigger', async () => {
+  it('links open in a new tab and say so to screen readers', async () => {
+    render(<FacultyLinks faculty={exactas} />);
+
+    const card = await findCard('Ingreso');
+    const link = within(card).getByRole('link', { name: 'Ingreso 1 (pestaña nueva)' });
+    expect(link).toHaveAttribute('href', 'https://ingreso1.test');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveClass('min-h-11', 'focus-visible:outline-2');
+  });
+
+  it('keeps the illustration out of the accessibility tree', async () => {
+    render(<FacultyLinks faculty={exactas} />);
+
+    const card = await findCard('Sitios de la facultad');
+    const decorations = card.querySelectorAll(':scope > [aria-hidden="true"]');
+    expect(decorations).toHaveLength(3);
+    expect(decorations[2]!.querySelector('svg')).not.toBeNull();
+  });
+
+  it('shows the first four links on md and up, and expands the rest in place', async () => {
     const user = userEvent.setup();
     render(<FacultyLinks faculty={exactas} />);
-    const tramites = await screen.findByRole('button', { name: 'Trámites' });
+    const card = await findCard('Sitios de la facultad');
 
-    tramites.focus();
-    await user.keyboard('{Enter}');
-    const menu = screen.getByRole('menu', { name: 'Trámites' });
-    const [first, second] = within(menu).getAllByRole('menuitem');
-    expect(first).toHaveFocus();
+    expect(within(card).getAllByRole('link')).toHaveLength(4);
+    const toggle = within(card).getByRole('button', { name: 'Ver 2 más' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
-    await user.keyboard('{ArrowDown}');
-    expect(second).toHaveFocus();
+    await user.click(toggle);
+    expect(within(card).getAllByRole('link')).toHaveLength(6);
+    expect(toggle).toHaveTextContent('Ver menos');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    expect(tramites).toHaveFocus();
+    await user.click(toggle);
+    expect(within(card).getAllByRole('link')).toHaveLength(4);
+    expect(toggle).toHaveTextContent('Ver 2 más');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('closes when clicking outside', async () => {
-    const user = userEvent.setup();
-    render(
-      <>
-        <p>Afuera</p>
-        <FacultyLinks faculty={exactas} />
-      </>,
-    );
+  it('shows the first three links on mobile', async () => {
+    setViewport(false);
+    render(<FacultyLinks faculty={exactas} />);
+    const card = await findCard('Sitios de la facultad');
 
-    await user.click(await screen.findByRole('button', { name: 'Trámites' }));
-    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(within(card).getAllByRole('link')).toHaveLength(3);
+    expect(within(card).getByRole('button', { name: 'Ver 3 más' })).toBeInTheDocument();
+  });
 
-    await user.click(screen.getByText('Afuera'));
-    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+  it('has no toggle when every link already fits', async () => {
+    render(<FacultyLinks faculty={exactas} />);
+    const card = await findCard('Ingreso');
+
+    expect(within(card).getAllByRole('link')).toHaveLength(2);
+    expect(within(card).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('reserves the block space while the links load, and drops it once they arrive', async () => {
@@ -170,14 +173,14 @@ describe('FacultyLinks', () => {
 
   it('fetches the links of the new faculty when it changes', async () => {
     const { rerender } = render(<FacultyLinks faculty={exactas} />);
-    await screen.findByRole('button', { name: 'Trámites' });
+    await findCard('Ingreso');
 
     vi.mocked(getFacultyLinks).mockResolvedValue(ok([]));
     rerender(<FacultyLinks faculty={{ ...exactas, id: 'f2', shortName: 'Ingeniería' }} />);
 
     await waitFor(() => expect(getFacultyLinks).toHaveBeenLastCalledWith('f2'));
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Trámites' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('heading', { name: 'Ingreso' })).not.toBeInTheDocument(),
     );
   });
 });

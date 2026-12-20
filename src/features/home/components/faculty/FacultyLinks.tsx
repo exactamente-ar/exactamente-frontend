@@ -1,12 +1,8 @@
-import { useId } from 'react';
-import { ArrowUpRight, ChevronDown } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu';
+import { useId, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { useFacultyLinks } from '@/features/home/hooks/useFacultyLinks';
+import { useMediaQuery } from '@/features/home/hooks/useMediaQuery';
+import { linkSectionLook } from '@/features/home/utils/linkSectionLook';
 import type { Faculty, FacultyLinkSection } from '@/shared/services/api';
 
 type Props = {
@@ -14,10 +10,20 @@ type Props = {
 };
 
 const BLOCK_CLASS = 'mt-16 border-t border-white/10 pt-8';
+const COLUMNS_CLASS = 'columns-1 gap-4 sm:columns-2 lg:columns-3';
+const CARD_CLASS =
+  'relative isolate mb-4 break-inside-avoid overflow-hidden rounded-[20px] border border-white/10 bg-[#0c0c0e]';
+
+/** Links a collapsed card shows: one less on mobile, where cards stack. */
+const VISIBLE_LINKS = { mobile: 3, desktop: 4 } as const;
+const DESKTOP_QUERY = '(min-width: 768px)';
+
+const VEIL =
+  'linear-gradient(180deg, rgba(12,12,14,0.15) 0%, rgba(12,12,14,0.75) 45%, rgba(12,12,14,0.92) 100%)';
 
 /**
- * The faculty links grouped by section, one dropdown menu per section. They
- * sit under the subjects list: a convenience, not what people come for.
+ * The faculty links grouped by section, one illustrated card per section.
+ * They sit under the subjects list: a convenience, not what people come for.
  * Renders nothing without a faculty, without links or if they fail to load.
  */
 function FacultyLinks({ faculty }: Props) {
@@ -31,19 +37,21 @@ function FacultyLinks({ faculty }: Props) {
 }
 
 /**
- * Keeps the block's place (heading and a row of menus) while the links load.
+ * Keeps the block's place (heading and a few cards) while the links load.
  * It sits below the list, so it never pushes the subjects; it only keeps the
  * footer from jumping when they arrive.
  */
 function FacultyLinksLoading() {
   return (
     <div data-testid='faculty-links-loading' aria-hidden='true' className={BLOCK_CLASS}>
-      <div className='mb-3 h-6 w-40 animate-pulse rounded bg-zinc-800/60 motion-reduce:animate-none' />
-      <div className='flex flex-wrap gap-x-6 gap-y-1'>
-        {[160, 104, 120].map((width) => (
-          <div key={width} style={{ width }} className='flex h-11 items-center'>
-            <div className='h-4 w-full animate-pulse rounded bg-zinc-800/60 motion-reduce:animate-none' />
-          </div>
+      <div className='mb-2 h-6 w-40 animate-pulse rounded bg-zinc-800/60 motion-reduce:animate-none' />
+      <div className='mb-6 h-4 w-72 max-w-full animate-pulse rounded bg-zinc-800/40 motion-reduce:animate-none' />
+      <div className={COLUMNS_CLASS}>
+        {[0, 1, 2].map((key) => (
+          <div
+            key={key}
+            className={`${CARD_CLASS} h-56 animate-pulse bg-zinc-900/60 motion-reduce:animate-none`}
+          />
         ))}
       </div>
     </div>
@@ -52,60 +60,95 @@ function FacultyLinksLoading() {
 
 function FacultyLinksBlock({ name, sections }: { name: string; sections: FacultyLinkSection[] }) {
   const headingId = useId();
+  // Mobile by default: the links only render after a client-side fetch, so
+  // the real value is already known by then and nothing jumps.
+  const isDesktop = useMediaQuery(DESKTOP_QUERY, false);
+  const visibleCount = isDesktop ? VISIBLE_LINKS.desktop : VISIBLE_LINKS.mobile;
+
   return (
     <section aria-labelledby={headingId} className={BLOCK_CLASS}>
-      <h2 id={headingId} className='mb-2 text-lg font-semibold text-foreground'>
+      <h2 id={headingId} className='text-lg font-semibold text-foreground'>
         Links de {name}
       </h2>
-      <ul className='flex flex-wrap gap-x-6 gap-y-1'>
+      <p className='mt-1 mb-6 text-[15px] text-foreground-muted'>
+        Sitios, trámites y grupos que usan los estudiantes.
+      </p>
+      <div className={COLUMNS_CLASS}>
         {sections.map((section) => (
-          <li key={section.id}>
-            <LinkSectionMenu section={section} />
-          </li>
+          <LinkSectionCard key={section.id} section={section} visibleCount={visibleCount} />
         ))}
-      </ul>
+      </div>
     </section>
   );
 }
 
 /**
- * One section as a dropdown menu of links, with a trigger that reads like a
- * link. A menu (not a select/listbox): nothing gets selected, each item is a
- * real link. The menu floats in a portal, so opening it never moves the
- * layout; `modal={false}` also skips the scroll lock, which would shift the page.
+ * One section as a card: a blurred glow in two brand colors, a veil that
+ * keeps the links readable and a large faded icon, all decorative. Long
+ * sections collapse to the first few links with a toggle for the rest.
  */
-function LinkSectionMenu({ section }: { section: FacultyLinkSection }) {
+function LinkSectionCard({
+  section,
+  visibleCount,
+}: {
+  section: FacultyLinkSection;
+  visibleCount: number;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
+  const { icon: Icon, colors } = linkSectionLook(section.name);
+  const [glowA, glowB] = colors;
+
+  const hiddenCount = Math.max(0, section.links.length - visibleCount);
+  const shownLinks = expanded ? section.links : section.links.slice(0, visibleCount);
+
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger className='flex min-h-11 cursor-pointer items-center gap-1.5 rounded px-1 text-[15px] text-foreground-secondary underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white data-[state=open]:text-white [&[data-state=open]>svg]:rotate-180'>
-        {section.name}
-        <ChevronDown
-          aria-hidden='true'
-          className='size-3.5 flex-none opacity-70 motion-safe:transition-transform motion-safe:duration-200'
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align='start'
-        collisionPadding={12}
-        className='max-h-72 w-max max-w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-zinc-700 bg-zinc-900 p-1 motion-reduce:animate-none'
+    <article className={`${CARD_CLASS} px-6.5 pt-6.5 pb-3.5`}>
+      <div
+        aria-hidden='true'
+        className='absolute inset-[-30px] -z-10 opacity-55 blur-[28px] saturate-[1.2]'
+        style={{
+          background: `radial-gradient(circle at 85% 10%, ${glowA} 0%, transparent 55%), radial-gradient(circle at 15% 0%, ${glowB} 0%, transparent 50%)`,
+        }}
+      />
+      <div aria-hidden='true' className='absolute inset-0 -z-10' style={{ background: VEIL }} />
+      <div
+        aria-hidden='true'
+        className='pointer-events-none absolute -top-5 -right-7 -z-10 -rotate-12 text-white opacity-20 blur-[1.5px]'
       >
-        {section.links.map((link) => (
-          <DropdownMenuItem key={link.id} asChild>
+        <Icon size={170} strokeWidth={1.2} />
+      </div>
+
+      <h3 className='mb-3 pr-16 text-[22px] leading-tight font-bold text-white'>{section.name}</h3>
+      <ul id={listId} className='-mx-3'>
+        {shownLinks.map((link) => (
+          <li key={link.id}>
             <a
               href={link.url}
               target='_blank'
               rel='noopener noreferrer'
-              className='flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[15px] text-foreground-secondary underline-offset-4 hover:underline focus:bg-zinc-700/60 focus:text-white focus:underline'
+              className='flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-[15px] text-foreground-secondary transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white'
             >
               <span>
                 {link.label} <span className='sr-only'>(pestaña nueva)</span>
               </span>
-              <ArrowUpRight aria-hidden='true' className='flex-none text-foreground-muted' />
+              <ArrowUpRight aria-hidden='true' className='size-4 flex-none text-foreground-muted' />
             </a>
-          </DropdownMenuItem>
+          </li>
         ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </ul>
+      {hiddenCount > 0 && (
+        <button
+          type='button'
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={() => setExpanded((value) => !value)}
+          className='-mx-3 mt-1 flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-[15px] font-medium text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white'
+        >
+          {expanded ? 'Ver menos' : `Ver ${hiddenCount} más`}
+        </button>
+      )}
+    </article>
   );
 }
 
