@@ -94,13 +94,13 @@ describe('FacultyLinks', () => {
     expect(link).toHaveClass('min-h-11', 'focus-visible:outline-2');
   });
 
-  it('keeps the illustration out of the accessibility tree', async () => {
+  it('keeps the glow decorative and draws no icon behind the card', async () => {
     render(<FacultyLinks faculty={exactas} />);
 
     const card = await findCard('Sitios de la facultad');
     const decorations = card.querySelectorAll(':scope > [aria-hidden="true"]');
-    expect(decorations).toHaveLength(3);
-    expect(decorations[2]!.querySelector('svg')).not.toBeNull();
+    expect(decorations).toHaveLength(2);
+    expect(card.querySelector(':scope > [aria-hidden="true"] svg')).toBeNull();
   });
 
   it('shows the first four links on md and up, and expands the rest in place', async () => {

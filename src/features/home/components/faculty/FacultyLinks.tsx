@@ -3,7 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { useFacultyLinks } from '@/features/home/hooks/useFacultyLinks';
 import { useMediaQuery } from '@/features/home/hooks/useMediaQuery';
 import { balanceColumns } from '@/features/home/utils/balanceColumns';
-import { linkSectionLook } from '@/features/home/utils/linkSectionLook';
+import { linkSectionColors } from '@/features/home/utils/linkSectionColors';
 import type { Faculty, FacultyLinkSection } from '@/shared/services/api';
 
 type Props = {
@@ -102,8 +102,8 @@ function FacultyLinksBlock({ name, sections }: { name: string; sections: Faculty
 }
 
 /**
- * One section as a card: a soft glow in two brand colors, a veil that
- * keeps the links readable and a large faded icon, all decorative. Long
+ * One section as a card: a soft glow in two brand colors and a veil that
+ * keeps the links readable, both decorative. Long
  * sections collapse to the first few links with a toggle for the rest.
  */
 function LinkSectionCard({
@@ -115,8 +115,7 @@ function LinkSectionCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
-  const { icon: Icon, colors } = linkSectionLook(section.name);
-  const [glowA, glowB] = colors;
+  const [glowA, glowB] = linkSectionColors(section.name);
 
   const hiddenCount = Math.max(0, section.links.length - visibleCount);
   const shownLinks = expanded ? section.links : section.links.slice(0, visibleCount);
@@ -127,20 +126,14 @@ function LinkSectionCard({
         aria-hidden='true'
         // Soft radial gradients instead of a blur filter: filters on these
         // layers didn't paint in some browsers.
-        className='absolute inset-0 -z-10 opacity-60'
+        className='absolute inset-0 -z-10 opacity-40'
         style={{
           background: `radial-gradient(120% 90% at 90% 0%, ${glowA} 0%, transparent 60%), radial-gradient(90% 80% at 0% 0%, ${glowB} 0%, transparent 55%)`,
         }}
       />
       <div aria-hidden='true' className='absolute inset-0 -z-10' style={{ background: VEIL }} />
-      <div
-        aria-hidden='true'
-        className='pointer-events-none absolute -top-5 -right-7 -z-10 -rotate-12 text-white opacity-20'
-      >
-        <Icon size={170} strokeWidth={1.2} />
-      </div>
 
-      <h3 className='mb-3 pr-16 text-[22px] leading-tight font-bold text-white'>{section.name}</h3>
+      <h3 className='mb-3 text-[22px] leading-tight font-bold text-white'>{section.name}</h3>
       <ul id={listId} className='-mx-3'>
         {shownLinks.map((link) => (
           <li key={link.id}>
