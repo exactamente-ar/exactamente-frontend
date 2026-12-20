@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import type { AppliedFilters, FilterOptions } from '@/features/home/types/filter';
+import { ALL_PLANS } from '@/features/home/constants/filter';
 import FilterBar from './FilterBar';
 
 const APPLIED: AppliedFilters = {
@@ -192,5 +193,52 @@ describe('FilterBar — plan select', () => {
     renderBar();
 
     expect(screen.getByRole('combobox', { name: 'Carrera' })).toBeEnabled();
+  });
+});
+
+describe('FilterBar — "all" options', () => {
+  // cmdk, inside FilterCombobox, uses layout APIs that jsdom lacks.
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    Element.prototype.scrollIntoView = () => {};
+  });
+  it('offers every career first, and shows it as the selection when no career is applied', async () => {
+    const user = userEvent.setup();
+    const { commitFilter } = renderBar({ applied: { ...APPLIED, careerId: 'c1' } });
+
+    await user.click(screen.getByRole('combobox', { name: 'Carrera' }));
+    const options = screen.getAllByRole('option');
+    expect(options[0]).toHaveTextContent('Todas');
+    await user.click(options[0]);
+
+    expect(commitFilter).toHaveBeenCalledWith('careerId', '');
+  });
+
+  it('reads "Todas" on the career select when no career is applied', () => {
+    renderBar();
+
+    expect(screen.getByRole('combobox', { name: 'Carrera' })).toHaveTextContent('Todas');
+  });
+
+  it('offers every plan of the career first', async () => {
+    const user = userEvent.setup();
+    const { commitFilter } = renderBar({
+      applied: { ...APPLIED, careerId: 'c1', planId: 'c1-2024' },
+      options: { ...OPTIONS, plans: [{ id: 'c1-2024', label: 'Plan 2024' }] },
+    });
+
+    await user.click(screen.getByRole('combobox', { name: 'Plan' }));
+    const options = screen.getAllByRole('option');
+    expect(options[0]).toHaveTextContent('Todos');
+    await user.click(options[0]);
+
+    expect(commitFilter).toHaveBeenCalledWith('planId', ALL_PLANS);
   });
 });

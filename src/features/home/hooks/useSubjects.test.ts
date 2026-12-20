@@ -9,6 +9,7 @@ vi.mock('@/shared/services/api', async (importOriginal) => ({
 import { getSubjects } from '@/shared/services/api';
 import type { Subject } from '@/features/home/types/subjects';
 import type { AppliedFilters } from '@/features/home/types/filter';
+import { ALL_PLANS } from '@/features/home/constants/filter';
 import { useSubjects } from './useSubjects';
 
 const APPLIED: AppliedFilters = {
@@ -81,6 +82,17 @@ describe('useSubjects — total', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.total).toBe(1);
+  });
+
+  it('keeps every plan of the career when "all plans" is applied', async () => {
+    vi.mocked(getSubjects).mockResolvedValue({
+      data: [...many(3, 'c1-2024'), subject(50, 'c1-2011')],
+      error: null,
+    });
+    const { result } = renderHook(() => useSubjects({ ...APPLIED, planId: ALL_PLANS }, true));
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.total).toBe(4);
   });
 
   // getSubjects walks every page, so a long list is still a real count.

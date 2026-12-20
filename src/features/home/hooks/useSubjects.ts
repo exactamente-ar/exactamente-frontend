@@ -1,3 +1,4 @@
+import { ALL_PLANS } from '@/features/home/constants/filter';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSubjects } from '@/shared/services/api';
 import type { Subject } from '@/features/home/types/subjects';
@@ -54,6 +55,7 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
       .filter((s) => {
         if (
           appliedFilters.planId &&
+          appliedFilters.planId !== ALL_PLANS &&
           !s.careers.some(
             (c) => c.careerId === appliedFilters.careerId && c.planId === appliedFilters.planId,
           )

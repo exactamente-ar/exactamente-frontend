@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useId, useRef } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import FilterCombobox from '@/shared/components/FilterCombobox';
 import type { PropsFilterBar } from '@/features/home/types/filter';
-import { QUADMESTERS_FILTER } from '@/features/home/constants/filter';
+import { ALL_PLANS, QUADMESTERS_FILTER } from '@/features/home/constants/filter';
 
 /** True when a keystroke would type into (or act on) a field, not the page. */
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -86,6 +86,10 @@ const PillToggleGroup = React.memo(function PillToggleGroup({
   );
 });
 
+// "No career" and "every plan" are choices too, listed first.
+const ALL_CAREERS_OPTION = { id: '', label: 'Todas' };
+const ALL_PLANS_OPTION = { id: ALL_PLANS, label: 'Todos' };
+
 const SEARCH_LABEL = 'Buscá parciales, apuntes y resúmenes de tu materia';
 
 /**
@@ -101,6 +105,15 @@ const FilterBar: React.FC<PropsFilterBar> = ({
 }) => {
   const filtersDisabled = Boolean(scopeError) || !applied.facultyId;
   const searchId = useId();
+
+  const careerOptions = useMemo(
+    () => (options.careers.length > 0 ? [ALL_CAREERS_OPTION, ...options.careers] : []),
+    [options.careers],
+  );
+  const planOptions = useMemo(
+    () => (options.plans.length > 0 ? [ALL_PLANS_OPTION, ...options.plans] : []),
+    [options.plans],
+  );
 
   const searchRef = useRef<HTMLInputElement>(null);
   useSlashToFocus(searchRef);
@@ -160,7 +173,7 @@ const FilterBar: React.FC<PropsFilterBar> = ({
         <FilterGroup label='Carrera'>
           <FilterCombobox
             variant='pill'
-            options={options.careers}
+            options={careerOptions}
             value={applied.careerId}
             onChange={handleCareerChange}
             placeholder='Seleccionar carrera'
@@ -173,7 +186,7 @@ const FilterBar: React.FC<PropsFilterBar> = ({
         <FilterGroup label='Plan'>
           <FilterCombobox
             variant='pill'
-            options={options.plans}
+            options={planOptions}
             value={applied.planId}
             onChange={handlePlanChange}
             placeholder={applied.careerId ? 'Seleccionar plan' : PLAN_NEEDS_CAREER}

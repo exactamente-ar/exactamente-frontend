@@ -12,7 +12,7 @@ import { useSubjects } from '@/features/home/hooks/useSubjects';
 import { useYearFilter } from '@/features/home/hooks/useYearFilter';
 import { publishCurrentFaculty } from '@/features/home/utils/currentFaculty';
 import type { FilterOptions } from '@/features/home/types/filter';
-import { DEFAULT_PLAN_YEAR } from '@/features/home/constants/filter';
+import { pickPlan } from '@/features/home/utils/pickPlan';
 
 /**
  * The home: the faculty hero with the search and filters inside it, then the
@@ -49,17 +49,12 @@ function SubjectsView() {
   const resetYear = useCallback(() => commitFilter('year', 0), [commitFilter]);
   const yearOptions = useYearFilter({ facultyId, careerId, planId, year }, scopeReady, resetYear);
 
-  // Pick the plan when there is only one, or the default one when none (or a
-  // plan the career no longer has, e.g. a stale stored choice) is applied.
+  // Pick the plan when none (or one the career no longer has, e.g. a stale
+  // stored choice) is applied. "Every plan" stays as chosen.
   useEffect(() => {
     if (loading || planOptions.length === 0) return;
     const current = filterState.applied.planId;
-    if (current && planOptions.some((p) => p.id === current)) return;
-    const next =
-      planOptions.length === 1
-        ? planOptions[0]
-        : planOptions.find((p) => p.id.match(/\d+$/)?.[0] === String(DEFAULT_PLAN_YEAR));
-    const nextId = next?.id ?? '';
+    const nextId = pickPlan(current, planOptions);
     if (nextId !== current) commitFilter('planId', nextId);
   }, [planOptions, loading]);
 
