@@ -71,10 +71,10 @@ const PillToggleGroup = React.memo(function PillToggleGroup({
               aria-pressed={active}
               disabled={disabled || undefined}
               onClick={() => onChange(opt.value)}
-              className={`min-h-11 min-w-11 cursor-pointer rounded-full px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-40 md:min-h-9 md:min-w-10 ${
+              className={`min-h-11 min-w-11 cursor-pointer rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-40 md:min-h-9 md:min-w-10 ${
                 active
-                  ? 'bg-foreground font-semibold text-zinc-950'
-                  : 'bg-white/[0.06] text-zinc-300 hover:bg-white/10 hover:text-white'
+                  ? 'border-zinc-600 bg-zinc-700 text-white'
+                  : 'border-zinc-600 bg-transparent text-zinc-400 hover:border-zinc-500 hover:text-zinc-300'
               }`}
             >
               {opt.label}

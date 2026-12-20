@@ -74,16 +74,15 @@ describe('FilterBar — search', () => {
 });
 
 describe('FilterBar — chips', () => {
-  it('marks the selected year chip as pressed, with a solid light fill', () => {
+  it('marks the selected year chip as pressed, filled; the rest are outlined', () => {
     renderBar({ applied: { ...APPLIED, year: 1 } });
 
     const [year] = screen.getAllByRole('button', { name: '1º' });
     const [all] = screen.getAllByRole('button', { name: 'Todos' });
     expect(year).toHaveAttribute('aria-pressed', 'true');
-    expect(year).toHaveClass('bg-foreground', 'text-zinc-950');
+    expect(year).toHaveClass('bg-zinc-700', 'text-white');
     expect(all).toHaveAttribute('aria-pressed', 'false');
-    expect(all).toHaveClass('bg-white/[0.06]');
-    expect(all).not.toHaveClass('border');
+    expect(all).toHaveClass('border', 'bg-transparent');
   });
 
   it('chips are at least 44px tall on touch screens', () => {

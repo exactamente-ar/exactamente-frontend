@@ -50,9 +50,10 @@ const FilterCombobox: React.FC<FilterComboboxProps> = ({
 
   const triggerClassName = isPill
     ? cn(
-        // Subtle fill instead of a border: the filters sit inside the hero card.
-        'flex items-center justify-between gap-2 px-3 min-h-11 md:min-h-10 text-sm rounded-full border-0 bg-white/[0.06] transition-colors min-w-[10rem] max-w-[min(100vw-3rem,20rem)] h-auto font-medium cursor-pointer hover:bg-white/10',
-        hasSelection ? 'text-foreground hover:text-white' : 'text-zinc-300 hover:text-white',
+        'flex items-center justify-between gap-2 px-4 min-h-11 md:min-h-10 text-sm rounded-full border transition-colors min-w-[10rem] max-w-[min(100vw-3rem,20rem)] h-auto font-medium cursor-pointer',
+        hasSelection
+          ? 'bg-zinc-700 border-zinc-600 text-white hover:bg-zinc-600 hover:text-white'
+          : 'bg-transparent border-zinc-600 text-zinc-400 hover:border-zinc-500 hover:bg-zinc-700/40 hover:text-zinc-300',
       )
     : isForm
       ? 'flex items-center justify-between gap-2 w-full rounded-xl border border-primary/30 bg-black/20 px-4 py-3 text-sm h-auto font-bold text-foreground-secondary transition-all duration-200 cursor-pointer hover:bg-black/30 hover:text-foreground-secondary focus:ring-0 focus:ring-offset-0 focus:outline-none'
