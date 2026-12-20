@@ -110,9 +110,15 @@ const FilterBar: React.FC<PropsFilterBar> = ({
     () => (options.careers.length > 0 ? [ALL_CAREERS_OPTION, ...options.careers] : []),
     [options.careers],
   );
+  // Every career shown means every plan too: the plan reads "Todos", disabled.
   const planOptions = useMemo(
-    () => (options.plans.length > 0 ? [ALL_PLANS_OPTION, ...options.plans] : []),
-    [options.plans],
+    () =>
+      !applied.careerId
+        ? [ALL_PLANS_OPTION]
+        : options.plans.length > 0
+          ? [ALL_PLANS_OPTION, ...options.plans]
+          : [],
+    [applied.careerId, options.plans],
   );
 
   const searchRef = useRef<HTMLInputElement>(null);
@@ -187,9 +193,9 @@ const FilterBar: React.FC<PropsFilterBar> = ({
           <FilterCombobox
             variant='pill'
             options={planOptions}
-            value={applied.planId}
+            value={applied.careerId ? applied.planId : ALL_PLANS}
             onChange={handlePlanChange}
-            placeholder={applied.careerId ? 'Seleccionar plan' : PLAN_NEEDS_CAREER}
+            placeholder='Seleccionar plan'
             label='Plan'
             description={applied.careerId ? undefined : PLAN_NEEDS_CAREER}
             disabled={filtersDisabled || !applied.careerId}

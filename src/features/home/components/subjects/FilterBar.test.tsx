@@ -176,7 +176,6 @@ describe('FilterBar — plan select', () => {
 
     const plan = screen.getByRole('combobox', { name: 'Plan' });
     expect(plan).toBeDisabled();
-    expect(plan).toHaveTextContent('Primero seleccioná una carrera');
     expect(plan).toHaveAccessibleDescription('Primero seleccioná una carrera');
   });
 
@@ -225,6 +224,14 @@ describe('FilterBar — "all" options', () => {
     renderBar();
 
     expect(screen.getByRole('combobox', { name: 'Carrera' })).toHaveTextContent('Todas');
+  });
+
+  it('reads "Todos" on the plan select while every career is shown', () => {
+    renderBar();
+
+    const plan = screen.getByRole('combobox', { name: 'Plan' });
+    expect(plan).toHaveTextContent('Todos');
+    expect(plan).toBeDisabled();
   });
 
   it('offers every plan of the career first', async () => {
