@@ -1,15 +1,8 @@
 import { useId } from 'react';
-import { ArrowUpRight, ChevronDown, GraduationCap, Search } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu';
+import { GraduationCap, Search } from 'lucide-react';
 import { useBrokenImage } from '@/features/home/hooks/useBrokenImage';
-import { useFacultyLinks } from '@/features/home/hooks/useFacultyLinks';
 import { splitFacultyName } from '@/features/home/utils/facultyName';
-import type { Faculty, FacultyLinkSection } from '@/shared/services/api';
+import type { Faculty } from '@/shared/services/api';
 
 type Props = {
   faculty: Faculty | null;
@@ -19,14 +12,13 @@ type Props = {
 
 /**
  * Home hero for the current faculty: image, name, description, the
- * "Explorar materias" action and the faculty links grouped by section.
+ * "Explorar materias" action. The faculty links live under the subjects list.
  * Changing faculty and uploading live in the header (faculty chip and
  * "Subir Recurso"), so the hero doesn't repeat them.
  * Every faculty shares the same style; the image is what tells them apart.
  */
 function FacultyHero({ faculty, loading }: Props) {
   const titleId = useId();
-  const sections = useFacultyLinks(faculty?.id ?? null);
   const logo = useBrokenImage(faculty?.logoUrl ?? null);
 
   if (!faculty) {
@@ -127,100 +119,7 @@ function FacultyHero({ faculty, loading }: Props) {
           </div>
         </div>
       </div>
-
-      {sections === null ? (
-        <FacultyLinksLoading />
-      ) : (
-        sections.length > 0 && <FacultyLinks sections={sections} />
-      )}
     </section>
-  );
-}
-
-/**
- * Keeps the links block's place (heading and a row of menus) while they load,
- * so the page doesn't jump when they arrive. Most faculties have links.
- */
-function FacultyLinksLoading() {
-  return (
-    <div
-      data-testid='faculty-links-loading'
-      aria-hidden='true'
-      className='mt-7 px-1 md:mt-8 md:px-2'
-    >
-      <div className='mb-4 h-5 w-28 animate-pulse rounded bg-zinc-800/60 motion-reduce:animate-none' />
-      <div className='flex flex-wrap gap-2 md:gap-3'>
-        {[160, 104, 120].map((width) => (
-          <div
-            key={width}
-            style={{ width }}
-            className='h-11 animate-pulse rounded-xl border border-white/5 bg-zinc-900/60 motion-reduce:animate-none'
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function FacultyLinks({ sections }: { sections: FacultyLinkSection[] }) {
-  const headingId = useId();
-  return (
-    <section aria-labelledby={headingId} className='mt-7 px-1 md:mt-8 md:px-2'>
-      <h2
-        id={headingId}
-        className='mb-4 text-[13px] font-medium tracking-widest text-foreground-muted uppercase'
-      >
-        Links útiles
-      </h2>
-      <ul className='flex flex-wrap gap-2 md:gap-3'>
-        {sections.map((section) => (
-          <li key={section.id}>
-            <LinkSectionMenu section={section} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/**
- * One section as a dropdown menu of links, styled like the upload selects.
- * A menu (not a select/listbox): nothing gets selected, each item is a real
- * link. The menu floats in a portal, so opening it never moves the layout;
- * `modal={false}` also skips the scroll lock, which would shift the page.
- */
-function LinkSectionMenu({ section }: { section: FacultyLinkSection }) {
-  return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger className='search-gradient-border flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-primary/30 bg-black/20 px-4 py-2.5 font-bold text-foreground-secondary transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white data-[state=open]:text-white [&[data-state=open]>svg]:rotate-180'>
-        {section.name}
-        <ChevronDown
-          aria-hidden='true'
-          className='size-4 flex-none opacity-60 motion-safe:transition-transform motion-safe:duration-200'
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align='start'
-        collisionPadding={12}
-        className='max-h-72 w-max max-w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-zinc-700 bg-zinc-900 p-1 motion-reduce:animate-none'
-      >
-        {section.links.map((link) => (
-          <DropdownMenuItem key={link.id} asChild>
-            <a
-              href={link.url}
-              target='_blank'
-              rel='noopener noreferrer'
-              className='flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[15px] text-foreground-secondary underline-offset-4 hover:underline focus:bg-zinc-700/60 focus:text-white focus:underline'
-            >
-              <span>
-                {link.label} <span className='sr-only'>(pestaña nueva)</span>
-              </span>
-              <ArrowUpRight aria-hidden='true' className='flex-none text-foreground-muted' />
-            </a>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }
 

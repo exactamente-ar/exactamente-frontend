@@ -165,6 +165,48 @@ describe('SubjectsView — hero de facultad', () => {
   });
 });
 
+describe('SubjectsView — faculty links', () => {
+  it('shows the faculty links after the subjects list, not in the hero', async () => {
+    storeFaculty('f1');
+    vi.mocked(getFacultyLinks).mockResolvedValue(
+      ok([
+        {
+          id: 's1',
+          name: 'Trámites',
+          links: [{ id: 'l1', label: 'SIU', url: 'https://siu.test' }],
+        },
+      ]),
+    );
+    vi.mocked(getSubjects).mockResolvedValue(
+      ok([
+        {
+          id: 's1',
+          title: 'Álgebra',
+          shortName: 'ALG',
+          description: '',
+          url: '/s1',
+          urlMoodle: '',
+          urlPrograma: '',
+          correlatives: [],
+          required: [],
+          quadmester: 1,
+          year: 1,
+          careers: [],
+          resourceCounts: { resumen: 0, parcial: 0, final: 0 },
+        },
+      ]),
+    );
+    render(<SubjectsView />);
+
+    const links = await screen.findByRole('region', { name: 'Links de Exactas' });
+    const subject = await screen.findByText('ALG');
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
+
+    expect(hero.contains(links)).toBe(false);
+    expect(subject.compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
 describe('SubjectsView — count and clear', () => {
   it('shows how many subjects match and clears filters keeping the faculty', async () => {
     const user = userEvent.setup();

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import FilterBar from './FilterBar';
 import FacultyHero from '@/features/home/components/hero/FacultyHero';
 import FacultyPicker from '@/features/home/components/faculty/FacultyPicker';
+import FacultyLinks from '@/features/home/components/faculty/FacultyLinks';
 import ListOfSubjects from './ListOfSubjects';
 import { useFilterState, buildFilterSearchParams } from '@/features/home/hooks/useFilterState';
 import { useFilterOptions } from '@/features/home/hooks/useFilterOptions';
@@ -147,6 +148,7 @@ function SubjectsView({ children }: Props) {
         activeCareerId={filterState.applied.careerId}
         homeQuery={homeQuery}
       />
+      <FacultyLinks faculty={currentFaculty} />
     </>
   );
 }
