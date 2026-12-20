@@ -171,3 +171,29 @@ describe('FilterBar — "/" shortcut', () => {
     expect(hint).toHaveAttribute('aria-hidden', 'true');
   });
 });
+
+describe('FilterBar — plan select', () => {
+  it('explains why the plan is disabled until a career is chosen', () => {
+    renderBar();
+
+    const plan = screen.getByRole('combobox', { name: 'Plan' });
+    expect(plan).toBeDisabled();
+    expect(plan).toHaveTextContent('Primero seleccioná una carrera');
+    expect(plan).toHaveAccessibleDescription('Primero seleccioná una carrera');
+  });
+
+  it('asks for a plan once a career is chosen', () => {
+    renderBar({ applied: { ...APPLIED, careerId: 'c1' } });
+
+    const plan = screen.getByRole('combobox', { name: 'Plan' });
+    expect(plan).toBeEnabled();
+    expect(plan).toHaveTextContent('Seleccionar plan');
+    expect(plan).not.toHaveAccessibleDescription();
+  });
+
+  it('names the career select', () => {
+    renderBar();
+
+    expect(screen.getByRole('combobox', { name: 'Carrera' })).toBeEnabled();
+  });
+});

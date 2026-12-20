@@ -34,6 +34,9 @@ function useSlashToFocus(ref: React.RefObject<HTMLInputElement | null>) {
   }, [ref]);
 }
 
+// The plans depend on the career: say so instead of a bare disabled select.
+const PLAN_NEEDS_CAREER = 'Primero seleccioná una carrera';
+
 function formatSubjectCount(count: number): string {
   return `${count} ${count === 1 ? 'materia' : 'materias'}`;
 }
@@ -168,6 +171,7 @@ const FilterBar: React.FC<PropsFilterBar> = ({
               value={applied.careerId}
               onChange={handleCareerChange}
               placeholder='Seleccionar carrera'
+              label='Carrera'
               disabled={filtersDisabled}
               isLoading={options.loadingCareers}
             />
@@ -179,7 +183,9 @@ const FilterBar: React.FC<PropsFilterBar> = ({
               options={options.plans}
               value={applied.planId}
               onChange={handlePlanChange}
-              placeholder='Seleccionar plan'
+              placeholder={applied.careerId ? 'Seleccionar plan' : PLAN_NEEDS_CAREER}
+              label='Plan'
+              description={applied.careerId ? undefined : PLAN_NEEDS_CAREER}
               disabled={filtersDisabled || !applied.careerId}
               isLoading={options.loadingPlans}
             />
