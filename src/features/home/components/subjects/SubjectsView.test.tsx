@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('@/shared/services/api', () => ({
@@ -19,6 +19,7 @@ import {
 } from '@/shared/services/api';
 import { STORED_FACULTY_KEY } from '@/features/home/utils/storedFaculty';
 import { getCurrentFaculty } from '@/features/home/utils/currentFaculty';
+import { openFacultyChange } from '@/features/home/utils/facultyDialogEvents';
 import SubjectsView from './SubjectsView';
 
 const ok = <T,>(data: T) => ({ data, error: null });
@@ -123,7 +124,7 @@ describe('SubjectsView — hero de facultad', () => {
     ).toBeInTheDocument();
   });
 
-  it('changing faculty from the hero updates the hero and the filters without a reload', async () => {
+  it('changing faculty from the header chip updates the hero and the filters without a reload', async () => {
     const user = userEvent.setup();
     storeFaculty('f1');
     vi.mocked(getCareers).mockImplementation(async (params) =>
@@ -135,11 +136,9 @@ describe('SubjectsView — hero de facultad', () => {
     );
     render(<SubjectsView />);
 
-    await user.click(
-      await screen.findByRole('button', {
-        name: 'Cambiar de facultad',
-      }),
-    );
+    // The header chip (another island) asks for the dialog through this event.
+    await screen.findByRole('heading', { level: 1, name: 'Facultad de Ciencias Exactas' });
+    act(() => openFacultyChange());
     await user.click(await screen.findByRole('radio', { name: /^Ingeniería/ }));
     await user.click(screen.getByRole('button', { name: 'Cambiar a Ingeniería' }));
 

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { ArrowLeftRight, ArrowUpRight, ChevronDown, GraduationCap, Search } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, GraduationCap, Search } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,7 +8,6 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import { useBrokenImage } from '@/features/home/hooks/useBrokenImage';
 import { useFacultyLinks } from '@/features/home/hooks/useFacultyLinks';
-import { openFacultyChange } from '@/features/home/utils/facultyDialogEvents';
 import { splitFacultyName } from '@/features/home/utils/facultyName';
 import type { Faculty, FacultyLinkSection } from '@/shared/services/api';
 
@@ -20,7 +19,9 @@ type Props = {
 
 /**
  * Home hero for the current faculty: image, name, description, the
- * "Cambiar de facultad" button and the faculty links grouped by section.
+ * "Explorar materias" action and the faculty links grouped by section.
+ * Changing faculty and uploading live in the header (faculty chip and
+ * "Subir Recurso"), so the hero doesn't repeat them.
  * Every faculty shares the same style; the image is what tells them apart.
  */
 function FacultyHero({ faculty, loading }: Props) {
@@ -84,16 +85,6 @@ function FacultyHero({ faculty, loading }: Props) {
               <GraduationCap aria-hidden='true' className='size-1/3' strokeWidth={1.5} />
             </div>
           )}
-          <button
-            type='button'
-            onClick={(event) => openFacultyChange(event.currentTarget)}
-            // Icon-only on mobile. The h1 already names the current faculty.
-            aria-label='Cambiar de facultad'
-            className='absolute -right-1 -bottom-1 inline-flex size-11 items-center justify-center gap-2 rounded-full border border-white/25 bg-zinc-900 text-sm font-medium text-foreground transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:static md:size-auto md:min-h-11 md:border-white/15 md:bg-zinc-950/70 md:px-[18px] md:py-2.5 md:text-foreground-secondary md:hover:text-white'
-          >
-            <ArrowLeftRight aria-hidden='true' className='size-4' />
-            <span className='hidden md:inline'>Cambiar de facultad</span>
-          </button>
         </div>
 
         <div className='flex min-w-0 flex-col items-start gap-3.5 md:flex-[1_1_480px] md:gap-[18px]'>
@@ -132,12 +123,6 @@ function FacultyHero({ faculty, loading }: Props) {
                 <Search aria-hidden='true' className='size-[18px]' />
                 Explorar materias
               </span>
-            </a>
-            <a
-              href='/upload'
-              className='flex items-center justify-center rounded-xl border border-white/90 px-5 py-3 font-bold text-white duration-200 hover:scale-105'
-            >
-              Subir un recurso
             </a>
           </div>
         </div>

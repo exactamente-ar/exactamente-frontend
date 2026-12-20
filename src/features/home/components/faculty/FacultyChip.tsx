@@ -36,8 +36,7 @@ function useStoredFacultyDetails(enabled: boolean): Faculty | null {
  * Header chip with the current faculty ("Exactas ▾").
  *
  * On the home it opens the change-faculty dialog, which only the home mounts.
- * Elsewhere it links to the home, where the hero and this same chip can change
- * it: mounting the picker on every page would mean loading the faculties and
+ * Elsewhere it links to the home, where this same chip can change it: mounting the picker on every page would mean loading the faculties and
  * the dialog everywhere just for this button.
  */
 function FacultyChip() {
