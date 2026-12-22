@@ -3,7 +3,7 @@ import type { ResourceCounts } from '@/features/home/types/subjects';
 export type IndexedSubject = {
   id: string;
   title: string;
-  quadmester: number;
+  quadmester: number | null;
   resourceCounts: ResourceCounts;
 };
 
