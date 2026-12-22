@@ -9,6 +9,7 @@ const career = (overrides: Partial<SubjectCareer> = {}): SubjectCareer => ({
   year: 2,
   quadmester: 1,
   careerName: 'Ingeniería en Sistemas',
+  facultyId: 'ingenieria',
   facultyName: 'Facultad de Ingeniería',
   universityName: 'UNICEN',
   ...overrides,

@@ -3,12 +3,19 @@ import type { TIPOS_MATERIA } from '@/features/home/constants/correlatives';
 import type { ApiSubjectCareer, ApiResourceCounts } from '@/shared/types/contract';
 
 /**
- * Vienen del contrato. `ApiSubjectCareer` trae además `facultyId` y
- * `universityId`, que la UI no usa pero llegan igual.
+ * Vienen del contrato. `ApiSubjectCareer` trae además `universityId`, que la UI
+ * no usa pero llega igual.
  */
 export type SubjectCareer = Pick<
   ApiSubjectCareer,
-  'careerId' | 'planId' | 'year' | 'quadmester' | 'careerName' | 'facultyName' | 'universityName'
+  | 'careerId'
+  | 'planId'
+  | 'year'
+  | 'quadmester'
+  | 'careerName'
+  | 'facultyId'
+  | 'facultyName'
+  | 'universityName'
 >;
 
 export type ResourceCounts = ApiResourceCounts;
