@@ -5,18 +5,18 @@ export type YearOption = { label: string; value: number };
 
 /**
  * Años de cursada que tiene una carrera (o uno de sus planes), sacados de sus
- * materias. Se usa el `year` de la materia y no el del plan porque es contra
- * ese campo que filtra `GET /subjects?year=`: así ningún año ofrecido puede
- * devolver una lista vacía.
+ * materias. Se usa el `year` del plan y no el de la materia porque con
+ * `careerId` es contra ese campo que filtra `GET /subjects?year=`: una materia
+ * compartida puede estar en un año distinto en cada carrera.
  */
 export function getCareerYears(subjects: Subject[], careerId: string, planId: string): number[] {
   if (!careerId) return [];
   const years = new Set<number>();
   for (const s of subjects) {
-    const inCareer = s.careers.some(
-      (c) => c.careerId === careerId && (!planId || planId === ALL_PLANS || c.planId === planId),
-    );
-    if (inCareer) years.add(s.year);
+    for (const c of s.careers) {
+      const inPlan = !planId || planId === ALL_PLANS || c.planId === planId;
+      if (c.careerId === careerId && inPlan) years.add(c.year);
+    }
   }
   return Array.from(years).sort((a, b) => a - b);
 }

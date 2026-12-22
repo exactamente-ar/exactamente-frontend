@@ -61,8 +61,6 @@ describe('getCareerYears', () => {
     expect(getCareerYears(subjects, 'c1', '')).toEqual([1, 4]);
   });
 
-  // El backend filtra `year` contra el año de la materia, no contra el del plan:
-  // un año solo es elegible si existe alguna materia con ese `year`.
   it('con todos los planes, cuenta las materias de cualquier plan de la carrera', () => {
     const subjects = [
       subject('a', 1, [career('c1', 'p1', 1)]),
@@ -71,10 +69,11 @@ describe('getCareerYears', () => {
     expect(getCareerYears(subjects, 'c1', ALL_PLANS)).toEqual([1, 4]);
   });
 
-  it('usa el año de la materia, que es por el que filtra el backend', () => {
-    const subjects = [subject('a', 2, [career('c1', 'p1', 3)])];
+  it('uses the year in the career plan, not the one on the subject', () => {
+    const shared = subject('it', 3, [career('accounting', 'p1', 3), career('admin', 'p2', 5)]);
 
-    expect(getCareerYears(subjects, 'c1', '')).toEqual([2]);
+    expect(getCareerYears([shared], 'admin', '')).toEqual([5]);
+    expect(getCareerYears([shared], 'accounting', '')).toEqual([3]);
   });
 
   it('sin carrera no hay años derivables', () => {
