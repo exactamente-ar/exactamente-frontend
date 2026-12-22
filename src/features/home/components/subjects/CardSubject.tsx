@@ -11,7 +11,7 @@ type Props = {
   title: string;
   shortName: string;
   url: string;
-  quadmester: number;
+  quadmester: number | null;
   year: number;
   careers: SubjectCareer[];
   activeCareerId: string;
@@ -139,8 +139,12 @@ function Card({
               </span>
             )}
             {planLabel && <span className='text-zinc-600'>·</span>}
-            <span>{displayQuadmester}º Cuatrimestre</span>
-            <span className='text-zinc-600'>·</span>
+            {displayQuadmester && (
+              <>
+                <span>{displayQuadmester}º Cuatrimestre</span>
+                <span className='text-zinc-600'>·</span>
+              </>
+            )}
             <span>{displayYear}º Año</span>
           </div>
         </div>

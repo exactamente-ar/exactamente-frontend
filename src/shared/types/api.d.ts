@@ -494,7 +494,10 @@ export interface paths {
         /** Listar facultades */
         get: operations["getApiV1AdminFaculties"];
         put?: never;
-        /** Crear facultad */
+        /**
+         * Crear facultad
+         * @description `shortName` y `slug` son opcionales. Sin `slug` se genera desde `name`. Falla con 409 si el slug ya existe en esa universidad.
+         */
         post: operations["postApiV1AdminFaculties"];
         delete?: never;
         options?: never;
@@ -522,7 +525,7 @@ export interface paths {
         head?: never;
         /**
          * Actualizar facultad
-         * @description Cambia `name` (y regenera el slug) y/o `description` (máx. 2000 caracteres; `null` la borra). Hace falta al menos uno.
+         * @description Cambia `name` (y regenera el slug), `shortName` (`null` lo borra) y/o `description` (máx. 2000 caracteres; `null` la borra). Hace falta al menos uno. Falla con 409 si el slug regenerado ya existe en la universidad.
          */
         patch: operations["patchApiV1AdminFacultiesById"];
         trace?: never;
@@ -577,7 +580,10 @@ export interface paths {
         /** Listar carreras */
         get: operations["getApiV1AdminCareers"];
         put?: never;
-        /** Crear carrera */
+        /**
+         * Crear carrera
+         * @description `shortName` y `slug` son opcionales. Sin `slug` se genera desde `name`. Falla con 409 si el slug ya existe en esa facultad.
+         */
         post: operations["postApiV1AdminCareers"];
         delete?: never;
         options?: never;
@@ -603,7 +609,10 @@ export interface paths {
         delete: operations["deleteApiV1AdminCareersById"];
         options?: never;
         head?: never;
-        /** Actualizar carrera */
+        /**
+         * Actualizar carrera
+         * @description Cambia `name` (y regenera el slug) y/o `shortName` (`null` lo borra). Hace falta al menos uno. Falla con 409 si el slug regenerado ya existe en la facultad.
+         */
         patch: operations["patchApiV1AdminCareersById"];
         trace?: never;
     };
@@ -634,9 +643,33 @@ export interface paths {
         };
         /** Materias de un plan */
         get: operations["getApiV1AdminCareerPlansByIdSubjects"];
-        put?: never;
+        /**
+         * Asignar materias a un plan
+         * @description Crea o actualiza (`year`, `quadmester`) hasta 200 materias del plan en una sola operación atómica. No saca las que no vienen en `items`: para eso está el DELETE. Todas las materias tienen que existir y ser de la misma facultad que la carrera del plan (400 con los ids que fallan). Ojo: `GET /admin/career-plans/{id}/subjects` todavía devuelve el año y cuatrimestre propios de la materia, no los del plan.
+         */
+        put: operations["putApiV1AdminCareerPlansByIdSubjects"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/career-plans/{id}/subjects/{subjectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Sacar una materia de un plan
+         * @description Borra la asignación, no la materia. 404 si la materia no estaba en el plan.
+         */
+        delete: operations["deleteApiV1AdminCareerPlansByIdSubjectsBySubjectId"];
         options?: never;
         head?: never;
         patch?: never;
@@ -702,6 +735,26 @@ export interface paths {
         head?: never;
         /** Actualizar materia */
         patch: operations["patchApiV1AdminSubjectsById"];
+        trace?: never;
+    };
+    "/api/v1/admin/subjects/{id}/prerequisites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reemplazar correlativas de una materia
+         * @description Reemplaza el conjunto completo de materias requeridas (hasta 50; `[]` las borra todas) en una transacción. Todas tienen que existir y ser de la misma facultad. Rechaza con 400 la autorreferencia y los ciclos directos (A requiere B y B ya requiere A); ciclos más largos no se detectan.
+         */
+        put: operations["putApiV1AdminSubjectsByIdPrerequisites"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/stats": {
@@ -956,8 +1009,8 @@ export interface components {
             urlPrograma: string;
             /** @description Año de cursada en el plan */
             year: number;
-            /** @description 1 o 2 */
-            quadmester: number;
+            /** @description 1, 2 o null = sin cuatrimestre fijo */
+            quadmester: number | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -972,7 +1025,8 @@ export interface components {
             universityName: string;
             planId: string;
             year: number;
-            quadmester: number;
+            /** @description 1, 2 o null = sin cuatrimestre fijo */
+            quadmester: number | null;
         };
         ResourceCounts: {
             resumen: number;
@@ -992,8 +1046,8 @@ export interface components {
             urlPrograma: string;
             /** @description Año de cursada en el plan */
             year: number;
-            /** @description 1 o 2 */
-            quadmester: number;
+            /** @description 1, 2 o null = sin cuatrimestre fijo */
+            quadmester: number | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1014,8 +1068,8 @@ export interface components {
             urlPrograma: string;
             /** @description Año de cursada en el plan */
             year: number;
-            /** @description 1 o 2 */
-            quadmester: number;
+            /** @description 1, 2 o null = sin cuatrimestre fijo */
+            quadmester: number | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1035,8 +1089,8 @@ export interface components {
             urlPrograma: string;
             /** @description Año de cursada en el plan */
             year: number;
-            /** @description 1 o 2 */
-            quadmester: number;
+            /** @description 1, 2 o null = sin cuatrimestre fijo */
+            quadmester: number | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1052,11 +1106,21 @@ export interface components {
             urlMoodle: string | null;
             urlPrograma: string | null;
             year: number;
-            quadmester: number;
+            /** @description 1, 2 o null = sin cuatrimestre fijo */
+            quadmester: number | null;
             /** Format: date-time */
             createdAt: string;
             /** @description Recursos en estado published */
             resourceCount: number;
+        };
+        CareerPlanSubjectsUpsert: {
+            /** @description Materias creadas o actualizadas en el plan */
+            upserted: number;
+        };
+        SubjectPrerequisites: {
+            subjectId: string;
+            /** @description Materias que hay que tener para cursar esta */
+            requiredIds: string[];
         };
         /** @enum {string} */
         ResourceType: "resumen" | "parcial" | "final";
@@ -3109,6 +3173,18 @@ export interface operations {
                     };
                 };
             };
+            /** @description Conflicto de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
         };
     };
     getApiV1AdminFacultiesById: {
@@ -3325,6 +3401,18 @@ export interface operations {
             };
             /** @description Recurso no encontrado */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Conflicto de estado */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3618,6 +3706,18 @@ export interface operations {
                     };
                 };
             };
+            /** @description Conflicto de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
         };
     };
     getApiV1AdminCareersById: {
@@ -3830,6 +3930,18 @@ export interface operations {
                     };
                 };
             };
+            /** @description Conflicto de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
         };
     };
     getApiV1AdminCareerPlans: {
@@ -3969,6 +4081,136 @@ export interface operations {
                         totalPages: number;
                     };
                 };
+            };
+            /** @description Sin token o token inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    putApiV1AdminCareerPlansByIdSubjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Materias asignadas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Materias creadas o actualizadas en el plan */
+                        upserted: number;
+                    };
+                };
+            };
+            /** @description Validación fallida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Sin token o token inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteApiV1AdminCareerPlansByIdSubjectsBySubjectId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Eliminada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Sin token o token inválido */
             401: {
@@ -4296,8 +4538,8 @@ export interface operations {
                         urlPrograma: string;
                         /** @description Año de cursada en el plan */
                         year: number;
-                        /** @description 1 o 2 */
-                        quadmester: number;
+                        /** @description 1, 2 o null = sin cuatrimestre fijo */
+                        quadmester: number | null;
                         /** Format: date-time */
                         createdAt: string;
                         /** Format: date-time */
@@ -4372,8 +4614,8 @@ export interface operations {
                         urlPrograma: string;
                         /** @description Año de cursada en el plan */
                         year: number;
-                        /** @description 1 o 2 */
-                        quadmester: number;
+                        /** @description 1, 2 o null = sin cuatrimestre fijo */
+                        quadmester: number | null;
                         /** Format: date-time */
                         createdAt: string;
                         /** Format: date-time */
@@ -4516,12 +4758,86 @@ export interface operations {
                         urlPrograma: string;
                         /** @description Año de cursada en el plan */
                         year: number;
-                        /** @description 1 o 2 */
-                        quadmester: number;
+                        /** @description 1, 2 o null = sin cuatrimestre fijo */
+                        quadmester: number | null;
                         /** Format: date-time */
                         createdAt: string;
                         /** Format: date-time */
                         updatedAt: string;
+                    };
+                };
+            };
+            /** @description Validación fallida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Sin token o token inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    putApiV1AdminSubjectsByIdPrerequisites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correlativas guardadas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        subjectId: string;
+                        /** @description Materias que hay que tener para cursar esta */
+                        requiredIds: string[];
                     };
                 };
             };
