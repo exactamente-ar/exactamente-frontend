@@ -3,10 +3,12 @@ import { ChevronDown, GraduationCap } from 'lucide-react';
 import { getFaculties, type Faculty } from '@/shared/services/api';
 import { useBrokenImage } from '@/features/home/hooks/useBrokenImage';
 import { getCurrentFaculty, subscribeCurrentFaculty } from '@/features/home/utils/currentFaculty';
+import { getHeroInView, subscribeHeroInView } from '@/features/home/utils/heroVisibility';
 import { openFacultyChange } from '@/features/home/utils/facultyDialogEvents';
 import { readStoredFaculty } from '@/features/home/utils/storedFaculty';
 
 const getNoFaculty = () => null;
+const getHeroOffScreen = () => false;
 
 /**
  * The faculty the user picked last time, for pages other than the home. The
@@ -45,6 +47,7 @@ function FacultyChip() {
     getCurrentFaculty,
     getNoFaculty,
   );
+  const heroInView = useSyncExternalStore(subscribeHeroInView, getHeroInView, getHeroOffScreen);
   const storedFaculty = useStoredFacultyDetails(homeFaculty === null);
   const faculty = homeFaculty ?? storedFaculty;
   const logo = useBrokenImage(faculty?.logoUrl ?? null);
@@ -77,8 +80,19 @@ function FacultyChip() {
     </>
   );
 
+  // On the home the hero already names the faculty: the chip waits until it
+  // scrolls away. It keeps its space so the header doesn't jump, and is inert
+  // (out of the tab order and the accessibility tree) while hidden.
+  const hidden = homeFaculty !== null && heroInView;
+
   return (
-    <div className='flex min-w-0 items-center gap-2.5 sm:gap-3.5'>
+    <div
+      inert={hidden}
+      aria-hidden={hidden || undefined}
+      className={`flex min-w-0 items-center gap-2.5 transition-[opacity,translate] duration-200 motion-reduce:transition-none sm:gap-3.5 ${
+        hidden ? 'invisible -translate-y-1 opacity-0' : 'visible translate-y-0 opacity-100'
+      }`}
+    >
       <span aria-hidden='true' className='h-6 w-px flex-none bg-white/20' />
       {homeFaculty ? (
         <button

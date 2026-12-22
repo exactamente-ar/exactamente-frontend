@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { RotateCcw } from 'lucide-react';
+import React, { useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import FilterCombobox from '@/shared/components/FilterCombobox';
 import type { PropsFilterBar } from '@/features/home/types/filter';
-import { QUADMESTERS_FILTER } from '@/features/home/constants/filter';
+import { ALL_PLANS, QUADMESTERS_FILTER } from '@/features/home/constants/filter';
 
 /** True when a keystroke would type into (or act on) a field, not the page. */
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -37,14 +36,11 @@ function useSlashToFocus(ref: React.RefObject<HTMLInputElement | null>) {
 // The plans depend on the career: say so instead of a bare disabled select.
 const PLAN_NEEDS_CAREER = 'Primero seleccioná una carrera';
 
-function formatSubjectCount(count: number): string {
-  return `${count} ${count === 1 ? 'materia' : 'materias'}`;
-}
-
 function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className='flex items-center gap-3 shrink-0 min-w-0'>
-      <span className='text-sm text-zinc-400 whitespace-nowrap'>{label}</span>
+    // On phones the label goes on top, so a row of six year chips fits at 360px.
+    <div className='flex max-w-full min-w-0 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-2.5'>
+      <span className='text-sm whitespace-nowrap text-zinc-400'>{label}</span>
       <div className='min-w-0'>{children}</div>
     </div>
   );
@@ -65,19 +61,20 @@ const PillToggleGroup = React.memo(function PillToggleGroup({
 }) {
   return (
     <FilterGroup label={label}>
-      <div className='flex flex-wrap gap-1.5'>
+      <div className='flex flex-wrap gap-1 sm:gap-1.5'>
         {options.map((opt) => {
           const active = value === opt.value;
           return (
             <button
               key={opt.value}
               type='button'
+              aria-pressed={active}
               disabled={disabled || undefined}
               onClick={() => onChange(opt.value)}
-              className={`px-3 py-1.5 text-sm font-medium rounded-full border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40 disabled:pointer-events-none ${
+              className={`min-h-11 min-w-11 cursor-pointer rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-40 md:min-h-9 md:min-w-10 ${
                 active
-                  ? 'bg-zinc-700 border-zinc-600 text-white'
-                  : 'bg-transparent border-zinc-600 text-zinc-400 hover:border-zinc-500'
+                  ? 'border-zinc-600 bg-zinc-700 text-white'
+                  : 'border-zinc-600 bg-transparent text-zinc-400 hover:border-zinc-500 hover:text-zinc-300'
               }`}
             >
               {opt.label}
@@ -89,28 +86,40 @@ const PillToggleGroup = React.memo(function PillToggleGroup({
   );
 });
 
+// "No career" and "every plan" are choices too, listed first.
+const ALL_CAREERS_OPTION = { id: '', label: 'Todas' };
+const ALL_PLANS_OPTION = { id: ALL_PLANS, label: 'Todos' };
+
+const SEARCH_LABEL = 'Buscá parciales, apuntes y resúmenes de tu materia';
+
+/**
+ * The subject search and the scope filters. It has no card of its own: the
+ * home places it inside the faculty hero, right under the name.
+ */
 const FilterBar: React.FC<PropsFilterBar> = ({
   applied,
   commitFilter,
   setSearch,
-  clearAll,
   options,
   scopeError,
-  resultCount,
 }) => {
-  const canReset = useMemo(
-    () =>
-      Boolean(
-        applied.careerId ||
-        applied.planId ||
-        applied.year !== 0 ||
-        applied.quadmester !== 0 ||
-        applied.search,
-      ),
-    [applied.careerId, applied.planId, applied.year, applied.quadmester, applied.search],
-  );
-
   const filtersDisabled = Boolean(scopeError) || !applied.facultyId;
+  const searchId = useId();
+
+  const careerOptions = useMemo(
+    () => (options.careers.length > 0 ? [ALL_CAREERS_OPTION, ...options.careers] : []),
+    [options.careers],
+  );
+  // Every career shown means every plan too: the plan reads "Todos", disabled.
+  const planOptions = useMemo(
+    () =>
+      !applied.careerId
+        ? [ALL_PLANS_OPTION]
+        : options.plans.length > 0
+          ? [ALL_PLANS_OPTION, ...options.plans]
+          : [],
+    [applied.careerId, options.plans],
+  );
 
   const searchRef = useRef<HTMLInputElement>(null);
   useSlashToFocus(searchRef);
@@ -132,81 +141,83 @@ const FilterBar: React.FC<PropsFilterBar> = ({
   );
 
   return (
-    <div className='flex flex-col mb-4 lg:mb-8 w-full gap-2'>
-      <div className='border border-zinc-700 rounded-xl bg-gradient-to-br from-zinc-900/50 to-zinc-950/95'>
-        <div className='search-gradient-border rounded-t-xl flex items-center gap-2 px-4 py-4 bg-gradient-to-br from-zinc-800/40 to-zinc-900/60'>
-          <svg width='18' height='18' viewBox='0 0 24 24' className='shrink-0'>
-            <path
-              className='stroke-foreground-muted'
-              fill='none'
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              strokeWidth='2'
-              d='m21 21l-4.343-4.343m0 0A8 8 0 1 0 5.343 5.343a8 8 0 0 0 11.314 11.314'
-            />
-          </svg>
-          <input
-            ref={searchRef}
-            type='text'
-            placeholder='Buscar una materia'
-            aria-keyshortcuts='/'
-            value={applied.search}
-            onChange={handleSearchChange}
-            className='w-full text-sm font-medium text-foreground placeholder-foreground-muted focus:outline-none bg-transparent'
+    <div role='search' className='flex w-full flex-col gap-3'>
+      <label htmlFor={searchId} className='text-base text-zinc-300 md:text-[17px]'>
+        {SEARCH_LABEL}
+      </label>
+      <div className='flex min-h-14 items-center gap-3 search-gradient-border search-gradient-border-thick rounded-2xl bg-white/[0.08] px-4'>
+        <svg aria-hidden='true' width='20' height='20' viewBox='0 0 24 24' className='shrink-0'>
+          <path
+            className='stroke-zinc-400'
+            fill='none'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            strokeWidth='2'
+            d='m21 21l-4.343-4.343m0 0A8 8 0 1 0 5.343 5.343a8 8 0 0 0 11.314 11.314'
           />
-          {/* Only for a keyboard and mouse: touch screens have no "/" key at hand. */}
-          <kbd
-            aria-hidden='true'
-            className='hidden shrink-0 items-center justify-center rounded border border-zinc-600 px-1.5 font-sans text-xs text-zinc-400 md:pointer-fine:inline-flex'
-          >
-            /
-          </kbd>
-        </div>
+        </svg>
+        <input
+          id={searchId}
+          ref={searchRef}
+          type='text'
+          placeholder='Buscar una materia'
+          aria-keyshortcuts='/'
+          value={applied.search}
+          onChange={handleSearchChange}
+          className='w-full min-w-0 bg-transparent py-3 text-base font-medium text-foreground placeholder-zinc-400 focus:outline-none'
+        />
+        {/* Only for a keyboard and mouse: touch screens have no "/" key at hand. */}
+        <kbd
+          aria-hidden='true'
+          className='hidden shrink-0 items-center justify-center rounded-md border border-white/20 px-1.5 font-sans text-xs text-zinc-400 md:pointer-fine:inline-flex'
+        >
+          /
+        </kbd>
+      </div>
 
-        <div className='border-t border-zinc-700 px-3 py-3 flex flex-wrap items-center gap-x-6 gap-y-3 overflow-x-auto scrollbar-none lg:overflow-visible'>
-          <FilterGroup label='Carrera'>
-            <FilterCombobox
-              variant='pill'
-              options={options.careers}
-              value={applied.careerId}
-              onChange={handleCareerChange}
-              placeholder='Seleccionar carrera'
-              label='Carrera'
-              disabled={filtersDisabled}
-              isLoading={options.loadingCareers}
-            />
-          </FilterGroup>
-
-          <FilterGroup label='Plan'>
-            <FilterCombobox
-              variant='pill'
-              options={options.plans}
-              value={applied.planId}
-              onChange={handlePlanChange}
-              placeholder={applied.careerId ? 'Seleccionar plan' : PLAN_NEEDS_CAREER}
-              label='Plan'
-              description={applied.careerId ? undefined : PLAN_NEEDS_CAREER}
-              disabled={filtersDisabled || !applied.careerId}
-              isLoading={options.loadingPlans}
-            />
-          </FilterGroup>
-
-          <PillToggleGroup
-            label='Año'
-            options={options.years}
-            value={applied.year}
+      <div className='mt-1 flex flex-wrap items-center gap-x-7 gap-y-3'>
+        <FilterGroup label='Carrera'>
+          <FilterCombobox
+            variant='pill'
+            options={careerOptions}
+            value={applied.careerId}
+            onChange={handleCareerChange}
+            placeholder='Seleccionar carrera'
+            label='Carrera'
             disabled={filtersDisabled}
-            onChange={handleYearChange}
+            isLoading={options.loadingCareers}
           />
+        </FilterGroup>
 
-          <PillToggleGroup
-            label='Cuatrimestre'
-            options={QUADMESTERS_FILTER}
-            value={applied.quadmester}
-            disabled={filtersDisabled}
-            onChange={handleQuadmesterChange}
+        <FilterGroup label='Plan'>
+          <FilterCombobox
+            variant='pill'
+            options={planOptions}
+            value={applied.careerId ? applied.planId : ALL_PLANS}
+            onChange={handlePlanChange}
+            placeholder='Seleccionar plan'
+            label='Plan'
+            description={applied.careerId ? undefined : PLAN_NEEDS_CAREER}
+            disabled={filtersDisabled || !applied.careerId}
+            isLoading={options.loadingPlans}
           />
-        </div>
+        </FilterGroup>
+
+        <PillToggleGroup
+          label='Año'
+          options={options.years}
+          value={applied.year}
+          disabled={filtersDisabled}
+          onChange={handleYearChange}
+        />
+
+        <PillToggleGroup
+          label='Cuatrimestre'
+          options={QUADMESTERS_FILTER}
+          value={applied.quadmester}
+          disabled={filtersDisabled}
+          onChange={handleQuadmesterChange}
+        />
       </div>
 
       {scopeError && (
@@ -214,23 +225,6 @@ const FilterBar: React.FC<PropsFilterBar> = ({
           {scopeError}
         </p>
       )}
-
-      <div className='flex min-h-6 flex-wrap items-center justify-between gap-x-4 gap-y-1'>
-        {/* Always mounted: a live region only announces changes, not its first content. */}
-        <p role='status' aria-live='polite' className='text-sm text-zinc-400'>
-          {resultCount === null ? '' : formatSubjectCount(resultCount)}
-        </p>
-        {canReset && (
-          <button
-            type='button'
-            onClick={clearAll}
-            className='flex items-center gap-1.5 rounded text-xs text-zinc-400 underline underline-offset-2 transition-colors hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer'
-          >
-            <RotateCcw aria-hidden='true' size={11} />
-            Limpiar filtros
-          </button>
-        )}
-      </div>
     </div>
   );
 };

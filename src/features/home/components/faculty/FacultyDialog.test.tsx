@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import FacultyDialog from './FacultyDialog';
 
@@ -164,5 +164,39 @@ describe('FacultyDialog — modo cambiar', () => {
 
     expect(onClose).toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('FacultyDialog — logos', () => {
+  const withLogo = [
+    { ...faculties[0], logoUrl: 'https://files.example/exactas.png' },
+    faculties[1],
+  ];
+  const renderWithLogo = () =>
+    render(<FacultyDialog open mode='onboarding' faculties={withLogo} onConfirm={vi.fn()} />);
+
+  it('shows the faculty logo, and the initials for a faculty without one', () => {
+    renderWithLogo();
+
+    const exactas = screen.getByRole('radio', { name: /^Ciencias Exactas/ }).closest('label')!;
+    expect(exactas.querySelector('img')).toHaveAttribute(
+      'src',
+      'https://files.example/exactas.png',
+    );
+    expect(exactas).not.toHaveTextContent('EX');
+
+    const ingenieria = screen.getByRole('radio', { name: /^Ingeniería/ }).closest('label')!;
+    expect(ingenieria.querySelector('img')).toBeNull();
+    expect(ingenieria).toHaveTextContent('IN');
+  });
+
+  it('falls back to the initials when the logo fails to load', () => {
+    renderWithLogo();
+
+    const exactas = screen.getByRole('radio', { name: /^Ciencias Exactas/ }).closest('label')!;
+    fireEvent.error(exactas.querySelector('img')!);
+
+    expect(exactas.querySelector('img')).toBeNull();
+    expect(exactas).toHaveTextContent('EX');
   });
 });

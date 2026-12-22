@@ -1,54 +1,35 @@
-import { useId } from 'react';
-import { ArrowUpRight, ChevronDown, GraduationCap, Search } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { GraduationCap } from 'lucide-react';
 import { useBrokenImage } from '@/features/home/hooks/useBrokenImage';
-import { useFacultyLinks } from '@/features/home/hooks/useFacultyLinks';
 import { splitFacultyName } from '@/features/home/utils/facultyName';
-import type { Faculty, FacultyLinkSection } from '@/shared/services/api';
+import { publishHeroInView } from '@/features/home/utils/heroVisibility';
+import type { Faculty } from '@/shared/services/api';
 
 type Props = {
   faculty: Faculty | null;
   /** True while the home is still resolving which faculty to show. */
   loading: boolean;
+  /** The search and filters, shown inside the card under the faculty name. */
+  children?: ReactNode;
 };
 
 /**
- * Home hero for the current faculty: image, name, description, the
- * "Explorar materias" action and the faculty links grouped by section.
+ * Compact home hero: a small faculty logo beside its name, and right under it
+ * whatever the home puts first (the subject search and filters). The search
+ * never waits for the faculty: while it loads only the name is a placeholder,
+ * and without a faculty the card holds just the search.
  * Changing faculty and uploading live in the header (faculty chip and
- * "Subir Recurso"), so the hero doesn't repeat them.
+ * "Subir Recurso"), so the hero has no actions of its own.
  * Every faculty shares the same style; the image is what tells them apart.
  */
-function FacultyHero({ faculty, loading }: Props) {
+function FacultyHero({ faculty, loading, children }: Props) {
   const titleId = useId();
-  const sections = useFacultyLinks(faculty?.id ?? null);
-  const logo = useBrokenImage(faculty?.logoUrl ?? null);
-
-  if (!faculty) {
-    if (!loading) return null;
-    return (
-      <div
-        data-testid='faculty-hero-loading'
-        aria-busy='true'
-        aria-label='Cargando facultad'
-        // About the height of a real hero (438px on desktop, depends on the
-        // description below), so the page doesn't jump when it arrives.
-        className='mb-12 h-[440px] animate-pulse rounded-[20px] border border-white/10 bg-zinc-900/60 motion-reduce:animate-none md:rounded-3xl'
-      />
-    );
-  }
-
-  const { prefix, title } = splitFacultyName(faculty.name);
+  const Wrapper = faculty ? 'section' : 'div';
 
   return (
-    <section aria-labelledby={titleId} className='mb-12'>
-      <div className='relative isolate flex flex-col gap-5 overflow-hidden rounded-[20px] border border-white/10 bg-gradient-to-br from-zinc-800/50 to-zinc-950/95 p-5 md:flex-row md:items-center md:gap-10 md:rounded-3xl md:p-12'>
-        {faculty.imageUrl && (
+    <Wrapper aria-labelledby={faculty ? titleId : undefined} className='mb-3 md:mb-4'>
+      <div className='relative isolate flex flex-col gap-6 overflow-hidden rounded-[20px] border border-white/10 bg-gradient-to-br from-zinc-800/50 to-zinc-950/95 px-6.5 py-5 md:gap-7 md:rounded-3xl md:pt-10 md:pb-8'>
+        {faculty?.imageUrl && (
           <>
             <img
               data-testid='faculty-hero-background'
@@ -59,168 +40,119 @@ function FacultyHero({ faculty, loading }: Props) {
             />
             <div
               aria-hidden='true'
-              className='absolute inset-0 -z-10 bg-gradient-to-r from-zinc-950/95 via-zinc-950/80 to-zinc-950/40'
+              className='absolute inset-0 -z-10 bg-gradient-to-r from-zinc-950/95 via-zinc-950/85 to-zinc-950/60'
             />
           </>
         )}
 
-        <div className='relative flex flex-none flex-col items-center gap-4 self-start md:order-2 md:ml-auto md:self-center'>
-          {faculty.logoUrl && !logo.broken ? (
-            // Logos come on a white background: a light circle with some padding
-            // makes that look intentional on the dark site.
-            <div className='size-28 overflow-hidden rounded-full border border-white/15 bg-white p-3 md:size-44 md:p-6 lg:size-[280px] lg:p-9'>
-              <img
-                data-testid='faculty-logo'
-                src={faculty.logoUrl}
-                alt=''
-                onError={logo.onError}
-                className='h-full w-full object-contain'
-              />
-            </div>
-          ) : (
-            <div
-              data-testid='faculty-logo-placeholder'
-              className='flex size-28 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-[#1c1c20] text-foreground-muted md:size-44 lg:size-[280px]'
-            >
-              <GraduationCap aria-hidden='true' className='size-1/3' strokeWidth={1.5} />
-            </div>
-          )}
-        </div>
+        {faculty ? (
+          <FacultyTitle faculty={faculty} titleId={titleId} />
+        ) : (
+          loading && <FacultyTitleLoading />
+        )}
 
-        <div className='flex min-w-0 flex-col items-start gap-3.5 md:flex-[1_1_480px] md:gap-[18px]'>
-          <div>
-            {prefix && (
-              <p
-                aria-hidden='true'
-                className='text-[15px] font-medium text-foreground-secondary md:text-lg'
-              >
-                {prefix}
-              </p>
-            )}
-            <h1
-              id={titleId}
-              className='mt-0.5 text-4xl leading-[1.05] font-bold tracking-tight text-foreground md:text-5xl lg:text-6xl'
-            >
-              {prefix && (
-                <>
-                  <span className='sr-only'>{prefix}</span>{' '}
-                </>
-              )}
-              {title}
-            </h1>
-          </div>
-          {faculty.description && (
-            <p className='max-w-[620px] text-[15px] leading-relaxed text-pretty text-foreground-secondary md:text-lg'>
-              {faculty.description}
-            </p>
-          )}
-          <div className='mt-1 flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3'>
-            <a
-              href='#materias'
-              className='gradient-bg flex rounded-xl p-px font-bold text-white duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
-            >
-              <span className='flex flex-1 items-center justify-center gap-2 rounded-[11px] bg-black/40 px-5 py-3'>
-                <Search aria-hidden='true' className='size-[18px]' />
-                Explorar materias
-              </span>
-            </a>
-          </div>
-        </div>
+        {children}
       </div>
-
-      {sections === null ? (
-        <FacultyLinksLoading />
-      ) : (
-        sections.length > 0 && <FacultyLinks sections={sections} />
-      )}
-    </section>
+    </Wrapper>
   );
 }
 
 /**
- * Keeps the links block's place (heading and a row of menus) while they load,
- * so the page doesn't jump when they arrive. Most faculties have links.
+ * Tells the header chip whether the faculty title is on screen, so the chip
+ * only shows once the user scrolls past it. Without IntersectionObserver it
+ * never claims the screen and the chip stays visible.
  */
-function FacultyLinksLoading() {
+function useHeroInViewReporter() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) publishHeroInView(entry.isIntersecting);
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      publishHeroInView(false);
+    };
+  }, []);
+  return ref;
+}
+
+const LOGO_SIZE = 'size-12 flex-none rounded-full md:size-16';
+
+function FacultyTitle({ faculty, titleId }: { faculty: Faculty; titleId: string }) {
+  const logo = useBrokenImage(faculty.logoUrl);
+  const { prefix, title } = splitFacultyName(faculty.name);
+  const ref = useHeroInViewReporter();
+
   return (
-    <div
-      data-testid='faculty-links-loading'
-      aria-hidden='true'
-      className='mt-7 px-1 md:mt-8 md:px-2'
-    >
-      <div className='mb-4 h-5 w-28 animate-pulse rounded bg-zinc-800/60 motion-reduce:animate-none' />
-      <div className='flex flex-wrap gap-2 md:gap-3'>
-        {[160, 104, 120].map((width) => (
-          <div
-            key={width}
-            style={{ width }}
-            className='h-11 animate-pulse rounded-xl border border-white/5 bg-zinc-900/60 motion-reduce:animate-none'
+    <div ref={ref} className='flex items-center gap-4 md:gap-5'>
+      {faculty.logoUrl && !logo.broken ? (
+        // Logos come on a white background: a light circle with some padding
+        // makes that look intentional on the dark site.
+        <div className={`${LOGO_SIZE} overflow-hidden bg-white p-1.5 md:p-2`}>
+          <img
+            data-testid='faculty-logo'
+            src={faculty.logoUrl}
+            alt=''
+            onError={logo.onError}
+            className='h-full w-full object-contain'
           />
-        ))}
+        </div>
+      ) : (
+        <div
+          data-testid='faculty-logo-placeholder'
+          className={`${LOGO_SIZE} flex items-center justify-center border border-white/15 bg-zinc-900 text-foreground-muted`}
+        >
+          <GraduationCap aria-hidden='true' className='size-1/2' strokeWidth={1.5} />
+        </div>
+      )}
+
+      <div className='min-w-0'>
+        {prefix && (
+          <p
+            aria-hidden='true'
+            className='text-[15px] font-medium text-foreground-secondary md:text-base'
+          >
+            {prefix}
+          </p>
+        )}
+        <h1
+          id={titleId}
+          className='mt-0.5 text-[32px] leading-[1.05] font-bold tracking-tight text-balance break-words text-foreground md:text-[44px]'
+        >
+          {prefix && (
+            <>
+              <span className='sr-only'>{prefix}</span>{' '}
+            </>
+          )}
+          {title}
+        </h1>
       </div>
     </div>
   );
 }
 
-function FacultyLinks({ sections }: { sections: FacultyLinkSection[] }) {
-  const headingId = useId();
-  return (
-    <section aria-labelledby={headingId} className='mt-7 px-1 md:mt-8 md:px-2'>
-      <h2
-        id={headingId}
-        className='mb-4 text-[13px] font-medium tracking-widest text-foreground-muted uppercase'
-      >
-        Links útiles
-      </h2>
-      <ul className='flex flex-wrap gap-2 md:gap-3'>
-        {sections.map((section) => (
-          <li key={section.id}>
-            <LinkSectionMenu section={section} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /**
- * One section as a dropdown menu of links, styled like the upload selects.
- * A menu (not a select/listbox): nothing gets selected, each item is a real
- * link. The menu floats in a portal, so opening it never moves the layout;
- * `modal={false}` also skips the scroll lock, which would shift the page.
+ * Same shape as FacultyTitle (logo, a prefix line and a one-line name), so
+ * the search below doesn't move when the faculty arrives.
  */
-function LinkSectionMenu({ section }: { section: FacultyLinkSection }) {
+function FacultyTitleLoading() {
+  const bar = 'animate-pulse rounded bg-zinc-700/50 motion-reduce:animate-none';
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger className='search-gradient-border flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-primary/30 bg-black/20 px-4 py-2.5 font-bold text-foreground-secondary transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white data-[state=open]:text-white [&[data-state=open]>svg]:rotate-180'>
-        {section.name}
-        <ChevronDown
-          aria-hidden='true'
-          className='size-4 flex-none opacity-60 motion-safe:transition-transform motion-safe:duration-200'
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align='start'
-        collisionPadding={12}
-        className='max-h-72 w-max max-w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-zinc-700 bg-zinc-900 p-1 motion-reduce:animate-none'
-      >
-        {section.links.map((link) => (
-          <DropdownMenuItem key={link.id} asChild>
-            <a
-              href={link.url}
-              target='_blank'
-              rel='noopener noreferrer'
-              className='flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[15px] text-foreground-secondary underline-offset-4 hover:underline focus:bg-zinc-700/60 focus:text-white focus:underline'
-            >
-              <span>
-                {link.label} <span className='sr-only'>(pestaña nueva)</span>
-              </span>
-              <ArrowUpRight aria-hidden='true' className='flex-none text-foreground-muted' />
-            </a>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <div
+      data-testid='faculty-hero-loading'
+      aria-busy='true'
+      aria-label='Cargando facultad'
+      className='flex items-center gap-4 md:gap-5'
+    >
+      <div className={`${LOGO_SIZE} ${bar}`} />
+      <div className='flex flex-col'>
+        <div className={`h-[22px] w-24 md:h-6 ${bar}`} />
+        <div className={`mt-0.5 h-[34px] w-52 md:h-[46px] md:w-80 ${bar}`} />
+      </div>
+    </div>
   );
 }
 

@@ -9,6 +9,7 @@ vi.mock('@/shared/services/api', () => ({
 import { getFaculties, type Faculty } from '@/shared/services/api';
 import { OPEN_FACULTY_CHANGE_EVENT } from '@/features/home/utils/facultyDialogEvents';
 import { publishCurrentFaculty } from '@/features/home/utils/currentFaculty';
+import { publishHeroInView } from '@/features/home/utils/heroVisibility';
 import { STORED_FACULTY_KEY } from '@/features/home/utils/storedFaculty';
 import FacultyChip from './FacultyChip';
 
@@ -105,5 +106,37 @@ describe('FacultyChip', () => {
 
     expect(container).toBeEmptyDOMElement();
     expect(getFaculties).not.toHaveBeenCalled();
+  });
+});
+
+// The hero already names the faculty: the chip only shows up once it scrolls away.
+describe('FacultyChip while the hero is on screen', () => {
+  afterEach(() => {
+    act(() => publishHeroInView(false));
+  });
+
+  it('on the home, stays hidden while the hero title is visible and shows after scrolling', () => {
+    publishCurrentFaculty(exactas);
+    act(() => publishHeroInView(true));
+    render(<FacultyChip />);
+
+    expect(screen.queryByRole('button', { name: /Cambiar de facultad/ })).toBeNull();
+
+    act(() => publishHeroInView(false));
+
+    expect(
+      screen.getByRole('button', { name: 'Cambiar de facultad (actual: Exactas)' }),
+    ).toBeVisible();
+  });
+
+  it('off the home, always shows the stored faculty', async () => {
+    localStorage.setItem(
+      STORED_FACULTY_KEY,
+      JSON.stringify({ universityId: 'u1', facultyId: 'f1' }),
+    );
+    act(() => publishHeroInView(true));
+    render(<FacultyChip />);
+
+    expect(await screen.findByRole('link', { name: /Ir al inicio/ })).toBeInTheDocument();
   });
 });

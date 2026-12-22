@@ -50,7 +50,7 @@ const FilterCombobox: React.FC<FilterComboboxProps> = ({
 
   const triggerClassName = isPill
     ? cn(
-        'flex items-center justify-between gap-2 px-4 py-2 text-sm rounded-full border transition-colors min-w-[10rem] max-w-[min(100vw-3rem,20rem)] h-auto font-medium cursor-pointer',
+        'flex items-center justify-between gap-2 px-4 min-h-11 md:min-h-10 text-sm rounded-full border transition-colors min-w-[10rem] max-w-[min(100vw-3rem,20rem)] h-auto font-medium cursor-pointer',
         hasSelection
           ? 'bg-zinc-700 border-zinc-600 text-white hover:bg-zinc-600 hover:text-white'
           : 'bg-transparent border-zinc-600 text-zinc-400 hover:border-zinc-500 hover:bg-zinc-700/40 hover:text-zinc-300',

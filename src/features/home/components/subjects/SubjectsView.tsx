@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import FilterBar from './FilterBar';
 import FacultyHero from '@/features/home/components/hero/FacultyHero';
 import FacultyPicker from '@/features/home/components/faculty/FacultyPicker';
+import FacultyLinks from '@/features/home/components/faculty/FacultyLinks';
 import ListOfSubjects from './ListOfSubjects';
+import SubjectsListHeader from './SubjectsListHeader';
 import { useFilterState, buildFilterSearchParams } from '@/features/home/hooks/useFilterState';
 import { useFilterOptions } from '@/features/home/hooks/useFilterOptions';
 import { useResolvedDefaultScope } from '@/features/home/hooks/useResolvedDefaultScope';
@@ -10,14 +12,13 @@ import { useSubjects } from '@/features/home/hooks/useSubjects';
 import { useYearFilter } from '@/features/home/hooks/useYearFilter';
 import { publishCurrentFaculty } from '@/features/home/utils/currentFaculty';
 import type { FilterOptions } from '@/features/home/types/filter';
-import { DEFAULT_PLAN_YEAR } from '@/features/home/constants/filter';
+import { pickPlan } from '@/features/home/utils/pickPlan';
 
-type Props = {
-  /** Section content from the page (heading, sponsors), shown between the hero and the filters. */
-  children?: ReactNode;
-};
-
-function SubjectsView({ children }: Props) {
+/**
+ * The home: the faculty hero with the search and filters inside it, then the
+ * subjects (count, "Limpiar filtros" and the list) and the faculty links.
+ */
+function SubjectsView() {
   const { defaultScope, scopeError, scopeReady } = useResolvedDefaultScope();
   const filterState = useFilterState(defaultScope);
 
@@ -48,17 +49,12 @@ function SubjectsView({ children }: Props) {
   const resetYear = useCallback(() => commitFilter('year', 0), [commitFilter]);
   const yearOptions = useYearFilter({ facultyId, careerId, planId, year }, scopeReady, resetYear);
 
-  // Pick the plan when there is only one, or the default one when none (or a
-  // plan the career no longer has, e.g. a stale stored choice) is applied.
+  // Pick the plan when none (or one the career no longer has, e.g. a stale
+  // stored choice) is applied. "Every plan" stays as chosen.
   useEffect(() => {
     if (loading || planOptions.length === 0) return;
     const current = filterState.applied.planId;
-    if (current && planOptions.some((p) => p.id === current)) return;
-    const next =
-      planOptions.length === 1
-        ? planOptions[0]
-        : planOptions.find((p) => p.id.match(/\d+$/)?.[0] === String(DEFAULT_PLAN_YEAR));
-    const nextId = next?.id ?? '';
+    const nextId = pickPlan(current, planOptions);
     if (nextId !== current) commitFilter('planId', nextId);
   }, [planOptions, loading]);
 
@@ -127,16 +123,19 @@ function SubjectsView({ children }: Props) {
           !scopeError &&
           (!scopeReady || loadingFaculties || (Boolean(universityId) && faculties.length === 0))
         }
-      />
-      {children}
-      <FilterBar
+      >
+        <FilterBar
+          applied={filterState.applied}
+          commitFilter={filterState.commitFilter}
+          setSearch={filterState.setSearch}
+          options={options}
+          scopeError={scopeError}
+        />
+      </FacultyHero>
+      <SubjectsListHeader
         applied={filterState.applied}
-        commitFilter={filterState.commitFilter}
-        setSearch={filterState.setSearch}
-        clearAll={filterState.clearAll}
-        options={options}
-        scopeError={scopeError}
         resultCount={total}
+        onClearAll={filterState.clearAll}
       />
       <ListOfSubjects
         subjects={filteredSubjects}
@@ -147,6 +146,7 @@ function SubjectsView({ children }: Props) {
         activeCareerId={filterState.applied.careerId}
         homeQuery={homeQuery}
       />
+      <FacultyLinks faculty={currentFaculty} />
     </>
   );
 }

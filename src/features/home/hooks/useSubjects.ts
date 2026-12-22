@@ -1,9 +1,10 @@
+import { ALL_PLANS } from '@/features/home/constants/filter';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSubjects } from '@/shared/services/api';
 import type { Subject } from '@/features/home/types/subjects';
 import type { AppliedFilters, FilterOption } from '@/features/home/types/filter';
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 6;
 
 export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean) => {
   const [fetchedSubjects, setFetchedSubjects] = useState<Subject[]>([]);
@@ -54,6 +55,7 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
       .filter((s) => {
         if (
           appliedFilters.planId &&
+          appliedFilters.planId !== ALL_PLANS &&
           !s.careers.some(
             (c) => c.careerId === appliedFilters.careerId && c.planId === appliedFilters.planId,
           )

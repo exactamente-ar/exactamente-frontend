@@ -9,7 +9,39 @@ import {
 } from '@/shared/components/ui/dialog';
 import { cn } from '@/shared/lib/utils';
 import { splitFacultyName } from '@/features/home/utils/facultyName';
+import { useBrokenImage } from '@/features/home/hooks/useBrokenImage';
 import type { Faculty } from '@/shared/services/api';
+
+/**
+ * The faculty's logo, as in the hero (logos come on white, so a white tile),
+ * or its initials when it has none or the logo fails to load.
+ */
+function FacultyAvatar({ faculty }: { faculty: Faculty }) {
+  const logo = useBrokenImage(faculty.logoUrl);
+  if (faculty.logoUrl && !logo.broken) {
+    return (
+      <span
+        aria-hidden='true'
+        className='grid size-11 flex-none place-items-center overflow-hidden rounded-[10px] bg-white p-1'
+      >
+        <img
+          src={faculty.logoUrl}
+          alt=''
+          onError={logo.onError}
+          className='h-full w-full object-contain'
+        />
+      </span>
+    );
+  }
+  return (
+    <span
+      aria-hidden='true'
+      className='grid size-11 flex-none place-items-center rounded-[10px] border border-white/14 bg-white/6 text-[15px] font-bold tracking-wide'
+    >
+      {faculty.shortName.slice(0, 2).toUpperCase()}
+    </span>
+  );
+}
 
 export type FacultyDialogMode = 'onboarding' | 'change';
 
@@ -177,12 +209,7 @@ function FacultyDialogBody({ mode, faculties, currentFacultyId, onConfirm, onClo
                   onChange={() => setSelectedId(faculty.id)}
                   className='sr-only'
                 />
-                <span
-                  aria-hidden='true'
-                  className='grid size-11 flex-none place-items-center rounded-[10px] border border-white/14 bg-white/6 text-[15px] font-bold tracking-wide'
-                >
-                  {faculty.shortName.slice(0, 2).toUpperCase()}
-                </span>
+                <FacultyAvatar faculty={faculty} />
                 <span className='flex flex-1 flex-wrap items-center gap-2 text-left text-base font-semibold'>
                   {/* The dialog is about faculties: "Facultad de" would repeat on every row. */}
                   {splitFacultyName(faculty.name).title}

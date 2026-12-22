@@ -112,17 +112,23 @@ describe('SubjectsView — hero de facultad', () => {
     await waitFor(() => expect(getCurrentFaculty()?.id).toBe('f1'));
   });
 
-  it('renders the section content passed by the page between the hero and the filters', async () => {
+  it('puts the search and filters first, inside the hero card', async () => {
     storeFaculty('f1');
-    render(
-      <SubjectsView>
-        <h2>Explorá las materias</h2>
-      </SubjectsView>,
-    );
+    render(<SubjectsView />);
 
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Explorá las materias' }),
-    ).toBeInTheDocument();
+    const hero = await screen.findByRole('region', { name: 'Facultad de Ciencias Exactas' });
+    const search = screen.getByRole('textbox', { name: /Buscá parciales/ });
+    expect(hero).toContainElement(search);
+    expect(hero).toContainElement(screen.getByRole('combobox', { name: 'Carrera' }));
+    // The count and "Limpiar filtros" head the list, outside the card.
+    expect(hero).not.toContainElement(screen.getByRole('status'));
+  });
+
+  it('shows the search even when the faculties fail to load', async () => {
+    vi.mocked(getUniversities).mockResolvedValue({ data: [], error: 'boom' });
+    render(<SubjectsView />);
+
+    expect(await screen.findByRole('textbox', { name: /Buscá parciales/ })).toBeInTheDocument();
   });
 
   it('changing faculty from the header chip updates the hero and the filters without a reload', async () => {
@@ -162,6 +168,48 @@ describe('SubjectsView — hero de facultad', () => {
     expect(lastParams).not.toHaveProperty('planId');
     expect(lastParams).not.toHaveProperty('year');
     await waitFor(() => expect(getCurrentFaculty()?.id).toBe('f2'));
+  });
+});
+
+describe('SubjectsView — faculty links', () => {
+  it('shows the faculty links after the subjects list, not in the hero', async () => {
+    storeFaculty('f1');
+    vi.mocked(getFacultyLinks).mockResolvedValue(
+      ok([
+        {
+          id: 's1',
+          name: 'Trámites',
+          links: [{ id: 'l1', label: 'SIU', url: 'https://siu.test' }],
+        },
+      ]),
+    );
+    vi.mocked(getSubjects).mockResolvedValue(
+      ok([
+        {
+          id: 's1',
+          title: 'Álgebra',
+          shortName: 'ALG',
+          description: '',
+          url: '/s1',
+          urlMoodle: '',
+          urlPrograma: '',
+          correlatives: [],
+          required: [],
+          quadmester: 1,
+          year: 1,
+          careers: [],
+          resourceCounts: { resumen: 0, parcial: 0, final: 0 },
+        },
+      ]),
+    );
+    render(<SubjectsView />);
+
+    const links = await screen.findByRole('region', { name: 'Links de Exactas' });
+    const subject = await screen.findByText('ALG');
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
+
+    expect(hero.contains(links)).toBe(false);
+    expect(subject.compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
