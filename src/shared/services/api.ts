@@ -206,7 +206,7 @@ export function getResourceDownloadUrl(id: string): string {
  * The site only lists Exactas until multi-faculty ships. Remove this limit then.
  * Lookups by id or slug are not limited, so existing links keep working.
  */
-const VISIBLE_FACULTY_ID = 'FACET';
+export const VISIBLE_FACULTY_ID = 'FACET';
 
 export function getCareers(_params?: { facultyId?: string }): Promise<ApiResult<Career[]>> {
   const url = new URL(`${BASE_URL}/api/v1/careers`);
