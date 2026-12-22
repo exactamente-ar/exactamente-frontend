@@ -202,9 +202,15 @@ export function getResourceDownloadUrl(id: string): string {
   return `${BASE_URL}/api/v1/resources/${id}/download`;
 }
 
-export function getCareers(params?: { facultyId?: string }): Promise<ApiResult<Career[]>> {
+/**
+ * The site only lists Exactas until multi-faculty ships. Remove this limit then.
+ * Lookups by id or slug are not limited, so existing links keep working.
+ */
+const VISIBLE_FACULTY_ID = 'FACET';
+
+export function getCareers(_params?: { facultyId?: string }): Promise<ApiResult<Career[]>> {
   const url = new URL(`${BASE_URL}/api/v1/careers`);
-  if (params?.facultyId) url.searchParams.set('facultyId', params.facultyId);
+  url.searchParams.set('facultyId', VISIBLE_FACULTY_ID);
   const key = url.toString();
   return withCache(key, async () => {
     try {
@@ -254,7 +260,9 @@ export function getFaculties(params: { universityId: string }): Promise<ApiResul
       if (!response.ok) return { data: [], error: `Request failed with status ${response.status}` };
       const json: { data: BackendFaculty[] } = await response.json();
       return {
-        data: json.data.map(({ id, name, shortName }) => ({ id, name, shortName })),
+        data: json.data
+          .filter(({ id }) => id === VISIBLE_FACULTY_ID)
+          .map(({ id, name, shortName }) => ({ id, name, shortName })),
         error: null,
       };
     } catch (err) {
@@ -302,6 +310,7 @@ export function getSubjects(params?: Record<string, string>): Promise<ApiResult<
   if (params) {
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   }
+  if (!params?.slug) url.searchParams.set('facultyId', VISIBLE_FACULTY_ID);
   const key = url.toString();
   return withCache(key, async () => {
     try {
@@ -331,6 +340,7 @@ const SUBJECTS_MAX_LIMIT = 100;
 export function getAllSubjects(): Promise<ApiResult<Subject[]>> {
   const baseUrl = new URL(`${BASE_URL}/api/v1/subjects`);
   baseUrl.searchParams.set('limit', String(SUBJECTS_MAX_LIMIT));
+  baseUrl.searchParams.set('facultyId', VISIBLE_FACULTY_ID);
   const key = `${baseUrl.toString()}&all=true`;
   return withCache(key, async () => {
     try {
