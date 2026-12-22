@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { buildFilterSearchParams, readInitialFilters, useFilterState } from './useFilterState';
+import { writeStoredFaculty } from '@/features/home/utils/storedFaculty';
 import type { AppliedFilters } from '@/features/home/types/filter';
 
 function setUrl(search: string) {
@@ -110,5 +111,31 @@ describe('useFilterState', () => {
     expect(result.current.applied.facultyId).toBe('f9');
     expect(result.current.applied.careerId).toBe('');
     expect(result.current.applied.search).toBe('');
+  });
+});
+
+describe('useFilterState — hidden faculty', () => {
+  const scope = { universityId: 'u1', facultyId: 'FACET', careerId: 'c1' };
+
+  it.each([
+    ['the URL', () => setUrl('?university=u1&faculty=hidden&career=c9')],
+    [
+      'the stored choice',
+      () => {
+        setUrl('');
+        writeStoredFaculty({ universityId: 'u1', facultyId: 'hidden' });
+      },
+    ],
+  ])('falls back to the default scope when %s points to it', (_source, arrange) => {
+    arrange();
+    const { result, rerender } = renderHook(({ ds }) => useFilterState(ds), {
+      initialProps: { ds: null as typeof scope | null },
+    });
+
+    rerender({ ds: scope });
+
+    expect(result.current.applied.facultyId).toBe('FACET');
+    expect(result.current.applied.careerId).toBe('c1');
+    localStorage.clear();
   });
 });

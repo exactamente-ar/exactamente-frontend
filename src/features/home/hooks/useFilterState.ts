@@ -4,6 +4,7 @@ import type {
   AppliedFilters,
   ResolvedDefaultScope,
 } from '@/features/home/types/filter';
+import { VISIBLE_FACULTY_ID } from '@/shared/services/api';
 import { readStoredFaculty, type StoredFaculty } from '@/features/home/utils/storedFaculty';
 
 const EMPTY_DRAFT: DraftFilters = {
@@ -123,13 +124,29 @@ export function readInitialFilters(
   return { applied: { ...EMPTY_APPLIED, search }, urlHadUniversity: false };
 }
 
+/**
+ * A URL or stored choice may still point to a faculty the site no longer lists.
+ * Keeping it would leave the user with no way out, so it is dropped and the
+ * default scope applies.
+ */
+function readVisibleFilters(defaultScope: ResolvedDefaultScope | null) {
+  const stored = readStoredFaculty();
+  const initial = readInitialFilters(
+    defaultScope,
+    stored?.facultyId === VISIBLE_FACULTY_ID ? stored : null,
+  );
+  const { facultyId, search } = initial.applied;
+  if (!initial.urlHadUniversity || !facultyId || facultyId === VISIBLE_FACULTY_ID) return initial;
+  return { applied: { ...EMPTY_APPLIED, search }, urlHadUniversity: false };
+}
+
 export const useFilterState = (defaultScope: ResolvedDefaultScope | null) => {
   const urlHadUniversityRef = useRef(false);
   const defaultScopeRef = useRef(defaultScope);
   defaultScopeRef.current = defaultScope;
 
   const [applied, setApplied] = useState<AppliedFilters>(() => {
-    const { applied, urlHadUniversity } = readInitialFilters(defaultScope, readStoredFaculty());
+    const { applied, urlHadUniversity } = readVisibleFilters(defaultScope);
     urlHadUniversityRef.current = urlHadUniversity;
     return applied;
   });

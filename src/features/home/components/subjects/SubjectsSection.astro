@@ -12,7 +12,16 @@ import SubjectsView from './SubjectsView';
     </h1>
     <SponsorsStrip />
   </div>
-  <SubjectsView client:load />
+  {
+    /*
+    Client only: the filters read the URL and localStorage on first render. Server
+    HTML would differ and React does not fix attributes on hydration, which left
+    the filters stuck as disabled.
+  */
+  }
+  <SubjectsView client:only='react'>
+    <div slot='fallback' class='min-h-screen'></div>
+  </SubjectsView>
   {/* Link plano para los crawlers que no ejecutan JS y no ven el listado de la isla. */}
   <p class='mt-10 text-center'>
     <a
