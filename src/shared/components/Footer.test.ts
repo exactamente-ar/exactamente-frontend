@@ -51,4 +51,12 @@ describe('Footer.astro', () => {
     expect(conSponsors).toMatch(/<a[^>]*href="\/materias"[^>]*>\s*Ver todas las materias/);
     expect(sinSponsors).toContain('href="/materias"');
   });
+
+  // zinc-500/600 fall under 4.5:1 on the dark page background.
+  it('no usa grises de bajo contraste para el texto', async () => {
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(Footer);
+
+    expect(html).not.toMatch(/\btext-zinc-(500|600)\b/);
+  });
 });

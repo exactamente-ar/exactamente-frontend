@@ -7,7 +7,6 @@ vi.mock('@/shared/services/api', () => ({
 }));
 
 import { getFacultyLinks, type Faculty } from '@/shared/services/api';
-import { OPEN_FACULTY_CHANGE_EVENT } from '@/features/home/utils/facultyDialogEvents';
 import FacultyHero from './FacultyHero';
 
 const ok = <T,>(data: T) => ({ data, error: null });
@@ -237,20 +236,26 @@ describe('FacultyHero', () => {
     expect(screen.queryByText('Facultad de')).not.toBeInTheDocument();
   });
 
-  it('"Cambiar de facultad" asks for the change-faculty dialog and opens the change-faculty dialog', async () => {
-    const user = userEvent.setup();
-    const onOpen = vi.fn();
-    window.addEventListener(OPEN_FACULTY_CHANGE_EVENT, onOpen);
+  // The header already has both: the faculty chip opens the change dialog and
+  // "Subir Recurso" links to the upload. The hero keeps one action.
+  it('only offers "Explorar materias", without repeating the header actions', () => {
     render(<FacultyHero faculty={exactas} loading={false} />);
 
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Cambiar de facultad',
-      }),
+    expect(screen.getByRole('link', { name: 'Explorar materias' })).toHaveAttribute(
+      'href',
+      '#materias',
     );
+    expect(screen.queryByRole('button', { name: /Cambiar de facultad/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Subir un recurso/ })).not.toBeInTheDocument();
+  });
 
-    expect(onOpen).toHaveBeenCalledTimes(1);
-    window.removeEventListener(OPEN_FACULTY_CHANGE_EVENT, onOpen);
+  it('"Explorar materias" shows a visible keyboard focus ring', () => {
+    render(<FacultyHero faculty={exactas} loading={false} />);
+
+    expect(screen.getByRole('link', { name: 'Explorar materias' })).toHaveClass(
+      'focus-visible:outline-2',
+      'focus-visible:outline-white',
+    );
   });
 
   it('fetches the links of the new faculty when it changes', async () => {

@@ -1,8 +1,45 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { RotateCcw } from 'lucide-react';
 import FilterCombobox from '@/shared/components/FilterCombobox';
 import type { PropsFilterBar } from '@/features/home/types/filter';
 import { QUADMESTERS_FILTER } from '@/features/home/constants/filter';
+
+/** True when a keystroke would type into (or act on) a field, not the page. */
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
+/**
+ * "/" focuses the search, like GitHub or MDN. Skipped while typing in a field,
+ * with modifiers (they belong to the browser or the OS) and inside dialogs,
+ * which keep focus to themselves.
+ */
+function useSlashToFocus(ref: React.RefObject<HTMLInputElement | null>) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.defaultPrevented) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isEditableTarget(event.target)) return;
+      if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return;
+      const input = ref.current;
+      if (!input) return;
+      event.preventDefault();
+      input.focus({ preventScroll: true });
+      input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [ref]);
+}
+
+// The plans depend on the career: say so instead of a bare disabled select.
+const PLAN_NEEDS_CAREER = 'Primero seleccioná una carrera';
+
+function formatSubjectCount(count: number): string {
+  return `${count} ${count === 1 ? 'materia' : 'materias'}`;
+}
 
 function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -37,7 +74,7 @@ const PillToggleGroup = React.memo(function PillToggleGroup({
               type='button'
               disabled={disabled || undefined}
               onClick={() => onChange(opt.value)}
-              className={`px-3 py-1.5 text-sm font-medium rounded-full border transition-colors whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none ${
+              className={`px-3 py-1.5 text-sm font-medium rounded-full border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40 disabled:pointer-events-none ${
                 active
                   ? 'bg-zinc-700 border-zinc-600 text-white'
                   : 'bg-transparent border-zinc-600 text-zinc-400 hover:border-zinc-500'
@@ -59,6 +96,7 @@ const FilterBar: React.FC<PropsFilterBar> = ({
   clearAll,
   options,
   scopeError,
+  resultCount,
 }) => {
   const canReset = useMemo(
     () =>
@@ -73,6 +111,9 @@ const FilterBar: React.FC<PropsFilterBar> = ({
   );
 
   const filtersDisabled = Boolean(scopeError) || !applied.facultyId;
+
+  const searchRef = useRef<HTMLInputElement>(null);
+  useSlashToFocus(searchRef);
 
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value),
@@ -105,12 +146,21 @@ const FilterBar: React.FC<PropsFilterBar> = ({
             />
           </svg>
           <input
+            ref={searchRef}
             type='text'
             placeholder='Buscar una materia'
+            aria-keyshortcuts='/'
             value={applied.search}
             onChange={handleSearchChange}
             className='w-full text-sm font-medium text-foreground placeholder-foreground-muted focus:outline-none bg-transparent'
           />
+          {/* Only for a keyboard and mouse: touch screens have no "/" key at hand. */}
+          <kbd
+            aria-hidden='true'
+            className='hidden shrink-0 items-center justify-center rounded border border-zinc-600 px-1.5 font-sans text-xs text-zinc-400 md:pointer-fine:inline-flex'
+          >
+            /
+          </kbd>
         </div>
 
         <div className='border-t border-zinc-700 px-3 py-3 flex flex-wrap items-center gap-x-6 gap-y-3 overflow-x-auto scrollbar-none lg:overflow-visible'>
@@ -121,6 +171,7 @@ const FilterBar: React.FC<PropsFilterBar> = ({
               value={applied.careerId}
               onChange={handleCareerChange}
               placeholder='Seleccionar carrera'
+              label='Carrera'
               disabled={filtersDisabled}
               isLoading={options.loadingCareers}
             />
@@ -132,7 +183,9 @@ const FilterBar: React.FC<PropsFilterBar> = ({
               options={options.plans}
               value={applied.planId}
               onChange={handlePlanChange}
-              placeholder='Seleccionar plan'
+              placeholder={applied.careerId ? 'Seleccionar plan' : PLAN_NEEDS_CAREER}
+              label='Plan'
+              description={applied.careerId ? undefined : PLAN_NEEDS_CAREER}
               disabled={filtersDisabled || !applied.careerId}
               isLoading={options.loadingPlans}
             />
@@ -162,16 +215,22 @@ const FilterBar: React.FC<PropsFilterBar> = ({
         </p>
       )}
 
-      {canReset && (
-        <button
-          type='button'
-          onClick={clearAll}
-          className='self-start flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200 underline underline-offset-2 transition-colors cursor-pointer'
-        >
-          <RotateCcw size={11} />
-          Restablecer filtros
-        </button>
-      )}
+      <div className='flex min-h-6 flex-wrap items-center justify-between gap-x-4 gap-y-1'>
+        {/* Always mounted: a live region only announces changes, not its first content. */}
+        <p role='status' aria-live='polite' className='text-sm text-zinc-400'>
+          {resultCount === null ? '' : formatSubjectCount(resultCount)}
+        </p>
+        {canReset && (
+          <button
+            type='button'
+            onClick={clearAll}
+            className='flex items-center gap-1.5 rounded text-xs text-zinc-400 underline underline-offset-2 transition-colors hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer'
+          >
+            <RotateCcw aria-hidden='true' size={11} />
+            Limpiar filtros
+          </button>
+        )}
+      </div>
     </div>
   );
 };

@@ -44,6 +44,8 @@ export type PropsFilterBar = {
   clearAll: () => void;
   options: FilterOptions;
   scopeError: string | null;
+  /** Subjects matching the filters; null while unknown (loading, failed or truncated). */
+  resultCount: number | null;
 };
 
 export type PropsListOfSubjects = {

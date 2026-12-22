@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('@/shared/services/api', () => ({
@@ -18,7 +18,9 @@ import {
   getUniversities,
 } from '@/shared/services/api';
 import { STORED_FACULTY_KEY } from '@/features/home/utils/storedFaculty';
+import { readStoredCareer, writeStoredCareer } from '@/features/home/utils/storedCareer';
 import { getCurrentFaculty } from '@/features/home/utils/currentFaculty';
+import { openFacultyChange } from '@/features/home/utils/facultyDialogEvents';
 import SubjectsView from './SubjectsView';
 
 const ok = <T,>(data: T) => ({ data, error: null });
@@ -123,7 +125,7 @@ describe('SubjectsView — hero de facultad', () => {
     ).toBeInTheDocument();
   });
 
-  it('changing faculty from the hero updates the hero and the filters without a reload', async () => {
+  it('changing faculty from the header chip updates the hero and the filters without a reload', async () => {
     const user = userEvent.setup();
     storeFaculty('f1');
     vi.mocked(getCareers).mockImplementation(async (params) =>
@@ -135,11 +137,9 @@ describe('SubjectsView — hero de facultad', () => {
     );
     render(<SubjectsView />);
 
-    await user.click(
-      await screen.findByRole('button', {
-        name: 'Cambiar de facultad',
-      }),
-    );
+    // The header chip (another island) asks for the dialog through this event.
+    await screen.findByRole('heading', { level: 1, name: 'Facultad de Ciencias Exactas' });
+    act(() => openFacultyChange());
     await user.click(await screen.findByRole('radio', { name: /^Ingeniería/ }));
     await user.click(screen.getByRole('button', { name: 'Cambiar a Ingeniería' }));
 
@@ -162,5 +162,109 @@ describe('SubjectsView — hero de facultad', () => {
     expect(lastParams).not.toHaveProperty('planId');
     expect(lastParams).not.toHaveProperty('year');
     await waitFor(() => expect(getCurrentFaculty()?.id).toBe('f2'));
+  });
+});
+
+describe('SubjectsView — count and clear', () => {
+  it('shows how many subjects match and clears filters keeping the faculty', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/?university=u1&faculty=f2&career=c1&year=2');
+    vi.mocked(getSubjects).mockResolvedValue(
+      ok([
+        {
+          id: 's1',
+          title: 'Álgebra',
+          shortName: 'ALG',
+          description: '',
+          url: '/s1',
+          urlMoodle: '',
+          urlPrograma: '',
+          correlatives: [],
+          required: [],
+          quadmester: 1,
+          year: 2,
+          careers: [],
+          resourceCounts: { resumen: 0, parcial: 0, final: 0 },
+        },
+      ]),
+    );
+    render(<SubjectsView />);
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^1 materia$/));
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+
+    await waitFor(() =>
+      expect(vi.mocked(getSubjects)).toHaveBeenLastCalledWith({ facultyId: 'f2' }),
+    );
+    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
+  });
+});
+
+describe('SubjectsView — remembered career and plan', () => {
+  const subjectIn = (planIds: string[]) => ({
+    id: 's1',
+    title: 'Álgebra',
+    shortName: 'ALG',
+    description: '',
+    url: '/s1',
+    urlMoodle: '',
+    urlPrograma: '',
+    correlatives: [],
+    required: [],
+    quadmester: 1,
+    year: 1,
+    careers: planIds.map((planId) => ({
+      careerId: 'c1',
+      planId,
+      year: 1,
+      quadmester: 1,
+      careerName: 'Ingeniería de Sistemas',
+      facultyId: 'f1',
+      facultyName: 'Exactas',
+      universityName: 'UNICEN',
+    })),
+    resourceCounts: { resumen: 0, parcial: 0, final: 0 },
+  });
+
+  it('comes back to the career and plan chosen in the stored faculty', async () => {
+    storeFaculty('f1');
+    writeStoredCareer('f1', { careerId: 'c1', planId: 'c1-2011' });
+    vi.mocked(getSubjects).mockResolvedValue(ok([subjectIn(['c1-2011', 'c1-2024'])]));
+    render(<SubjectsView />);
+
+    await waitFor(() =>
+      expect(vi.mocked(getSubjects)).toHaveBeenLastCalledWith(
+        expect.objectContaining({ facultyId: 'f1', careerId: 'c1' }),
+      ),
+    );
+    expect(
+      await screen.findByText('Plan 2011', { selector: '[role="combobox"] span' }),
+    ).toBeInTheDocument();
+    expect(readStoredCareer('f1')).toEqual({ careerId: 'c1', planId: 'c1-2011' });
+  });
+
+  it('drops a stored career the faculty no longer has', async () => {
+    storeFaculty('f1');
+    writeStoredCareer('f1', { careerId: 'gone', planId: 'gone-2020' });
+    render(<SubjectsView />);
+
+    await waitFor(() => expect(readStoredCareer('f1')).toBeNull());
+    await waitFor(() =>
+      expect(vi.mocked(getSubjects)).toHaveBeenLastCalledWith({ facultyId: 'f1' }),
+    );
+  });
+
+  it('replaces a stored plan the career no longer has with the default one', async () => {
+    storeFaculty('f1');
+    writeStoredCareer('f1', { careerId: 'c1', planId: 'c1-1990' });
+    vi.mocked(getSubjects).mockResolvedValue(ok([subjectIn(['c1-2011', 'c1-2024'])]));
+    render(<SubjectsView />);
+
+    expect(
+      await screen.findByText('Plan 2024', { selector: '[role="combobox"] span' }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(readStoredCareer('f1')).toEqual({ careerId: 'c1', planId: 'c1-2024' }),
+    );
   });
 });

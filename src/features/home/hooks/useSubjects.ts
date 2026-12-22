@@ -10,6 +10,8 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
   const [filteredSubjects, setFilteredSubjects] = useState<Subject[]>([]);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [loading, setLoading] = useState(true);
+  // False when the fetch failed: then the count of what was fetched isn't real.
+  const [complete, setComplete] = useState(false);
 
   // Fetch from API whenever backend-supported filters change.
   useEffect(() => {
@@ -29,7 +31,8 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
     let cancelled = false;
     getSubjects(Object.keys(params).length ? params : undefined).then((result) => {
       if (cancelled) return;
-      setFetchedSubjects(result.error ? [] : result.data);
+      setFetchedSubjects(result.error === null ? result.data : []);
+      setComplete(result.error === null);
       setLoading(false);
     });
 
@@ -70,6 +73,8 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
   );
   const showMore = useCallback(() => setVisibleCount((prev) => prev + PAGE_SIZE), []);
   const hasMore = visibleCount < filteredSubjects.length;
+  /** How many subjects match the filters, or null when it isn't known for sure. */
+  const total = !loading && complete ? filteredSubjects.length : null;
 
   const planOptions = useMemo<FilterOption[]>(() => {
     if (!appliedFilters.careerId) return [];
@@ -92,6 +97,7 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
     loading,
     showMore,
     hasMore,
+    total,
     planOptions,
   };
 };

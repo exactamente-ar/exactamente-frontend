@@ -27,6 +27,9 @@ function SubjectsView({ children }: Props) {
     [universityId, facultyId, careerId, planId, year, quadmester],
   );
 
+  const { commitFilter } = filterState;
+  const resetCareer = useCallback(() => commitFilter('careerId', ''), [commitFilter]);
+
   const {
     faculties,
     universityOptions,
@@ -35,29 +38,29 @@ function SubjectsView({ children }: Props) {
     loadingUniversities,
     loadingFaculties,
     loadingCareers,
-  } = useFilterOptions(filtersForOptions);
+  } = useFilterOptions(filtersForOptions, { onInvalidCareer: resetCareer });
 
-  const { filteredSubjects, loading, showMore, hasMore, planOptions } = useSubjects(
+  const { filteredSubjects, loading, showMore, hasMore, total, planOptions } = useSubjects(
     filterState.applied,
     scopeReady,
   );
 
-  const { commitFilter } = filterState;
   const resetYear = useCallback(() => commitFilter('year', 0), [commitFilter]);
   const yearOptions = useYearFilter({ facultyId, careerId, planId, year }, scopeReady, resetYear);
 
+  // Pick the plan when there is only one, or the default one when none (or a
+  // plan the career no longer has, e.g. a stale stored choice) is applied.
   useEffect(() => {
-    if (planOptions.length === 1 && filterState.applied.planId !== planOptions[0].id) {
-      filterState.commitFilter('planId', planOptions[0].id);
-      return;
-    }
-    if (planOptions.length > 1 && !filterState.applied.planId) {
-      const defaultPlan = planOptions.find(
-        (p) => p.id.match(/\d+$/)?.[0] === String(DEFAULT_PLAN_YEAR),
-      );
-      if (defaultPlan) filterState.commitFilter('planId', defaultPlan.id);
-    }
-  }, [planOptions]);
+    if (loading || planOptions.length === 0) return;
+    const current = filterState.applied.planId;
+    if (current && planOptions.some((p) => p.id === current)) return;
+    const next =
+      planOptions.length === 1
+        ? planOptions[0]
+        : planOptions.find((p) => p.id.match(/\d+$/)?.[0] === String(DEFAULT_PLAN_YEAR));
+    const nextId = next?.id ?? '';
+    if (nextId !== current) commitFilter('planId', nextId);
+  }, [planOptions, loading]);
 
   const currentFaculty = useMemo(
     () => faculties.find((f) => f.id === facultyId) ?? null,
@@ -133,6 +136,7 @@ function SubjectsView({ children }: Props) {
         clearAll={filterState.clearAll}
         options={options}
         scopeError={scopeError}
+        resultCount={total}
       />
       <ListOfSubjects
         subjects={filteredSubjects}
