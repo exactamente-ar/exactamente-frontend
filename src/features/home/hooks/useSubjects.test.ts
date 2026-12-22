@@ -4,9 +4,10 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 vi.mock('@/shared/services/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/services/api')>()),
   getSubjects: vi.fn(),
+  getCareerPlans: vi.fn(),
 }));
 
-import { getSubjects } from '@/shared/services/api';
+import { getCareerPlans, getSubjects } from '@/shared/services/api';
 import type { Subject } from '@/features/home/types/subjects';
 import type { AppliedFilters } from '@/features/home/types/filter';
 import { ALL_PLANS } from '@/features/home/constants/filter';
@@ -54,6 +55,7 @@ const many = (n: number, planId?: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(getCareerPlans).mockResolvedValue({ data: [], error: null });
 });
 
 describe('useSubjects — total', () => {
@@ -117,5 +119,21 @@ describe('useSubjects — total', () => {
     const { result } = renderHook(() => useSubjects(APPLIED, true));
 
     expect(result.current.total).toBeNull();
+  });
+});
+
+describe('useSubjects — plan options', () => {
+  it('labels an opaque plan id with the year of that plan', async () => {
+    const planId = '7b0e2c1a-0000-4000-8000-000000003503';
+    vi.mocked(getSubjects).mockResolvedValue({ data: many(1, planId), error: null });
+    vi.mocked(getCareerPlans).mockResolvedValue({
+      data: [{ id: planId, careerId: 'c1', name: 'Plan 2018', year: 2018 }],
+      error: null,
+    });
+    const { result } = renderHook(() => useSubjects(APPLIED, true));
+
+    await waitFor(() =>
+      expect(result.current.planOptions).toEqual([{ id: planId, label: 'Plan 2018' }]),
+    );
   });
 });

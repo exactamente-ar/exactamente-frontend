@@ -1,6 +1,7 @@
 import { ALL_PLANS } from '@/features/home/constants/filter';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSubjects } from '@/shared/services/api';
+import { usePlanYears } from '@/features/home/hooks/usePlanYears';
 import type { Subject } from '@/features/home/types/subjects';
 import type { AppliedFilters, FilterOption } from '@/features/home/types/filter';
 
@@ -78,6 +79,8 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
   /** How many subjects match the filters, or null when it isn't known for sure. */
   const total = !loading && complete ? filteredSubjects.length : null;
 
+  const planYears = usePlanYears(appliedFilters.careerId ? [appliedFilters.careerId] : []);
+
   const planOptions = useMemo<FilterOption[]>(() => {
     if (!appliedFilters.careerId) return [];
     const planSet = new Set<string>();
@@ -89,10 +92,11 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
     return Array.from(planSet)
       .sort()
       .map((planId) => {
-        const year = planId.match(/\d+$/)?.[0];
+        // Legacy ids end in the year; UUID ids only get it from the career plans.
+        const year = planYears[planId] ?? planId.match(/-(20\d{2})$/)?.[1];
         return { id: planId, label: year ? `Plan ${year}` : planId };
       });
-  }, [fetchedSubjects, appliedFilters.careerId]);
+  }, [fetchedSubjects, appliedFilters.careerId, planYears]);
 
   return {
     filteredSubjects: visibleSubjects,

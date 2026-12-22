@@ -8,8 +8,6 @@ import type { FilterOption } from '@/features/home/types/filter';
 export function pickPlan(current: string, plans: FilterOption[]): string {
   if (current === ALL_PLANS || plans.some((p) => p.id === current)) return current;
   const next =
-    plans.length === 1
-      ? plans[0]
-      : plans.find((p) => p.id.match(/\d+$/)?.[0] === String(DEFAULT_PLAN_YEAR));
+    plans.length === 1 ? plans[0] : plans.find((p) => p.label === `Plan ${DEFAULT_PLAN_YEAR}`);
   return next?.id ?? '';
 }
