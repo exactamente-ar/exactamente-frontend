@@ -1,4 +1,5 @@
 export interface UploadFormState {
+  facultyId: string;
   careerId: string;
   planId: string;
   subjectId: string;
@@ -18,6 +19,7 @@ export interface UploadFormState {
 // `type` y no `interface`: las interfaces no tienen index signature implícita,
 // así que no serían asignables a Record<string, string | undefined> (SubmitButton).
 export type UploadFormErrors = {
+  facultyId?: string;
   careerId?: string;
   planId?: string;
   subjectId?: string;
@@ -33,6 +35,7 @@ export type UploadFormErrors = {
 export interface UploadFormProps {
   formData: UploadFormState;
   errors: UploadFormErrors;
+  faculties: { value: string; label: string }[];
   careers: { value: string; label: string }[];
   plans: { value: string; label: string }[];
   subjects: { value: string; label: string }[];
@@ -43,6 +46,7 @@ export interface UploadFormProps {
     hasSimilar: boolean;
     similar: Array<{ id: string; title: string; status: string }>;
   } | null;
+  onFacultyChange: (facultyId: string) => void;
   onCareerChange: (careerId: string) => void;
   onPlanChange: (planId: string) => void;
   onSubjectChange: (subjectId: string) => void;
