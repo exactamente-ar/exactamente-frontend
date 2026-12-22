@@ -26,11 +26,11 @@ const subject = {
   resourceCounts: { resumen: 0, parcial: 0, final: 0 },
 };
 
-function renderList() {
+function renderList(item: object = subject) {
   render(
     <ListOfSubjects
       {...({
-        subjects: [subject],
+        subjects: [item],
         onClearAll: vi.fn(),
         loading: false,
         hasMore: false,
@@ -56,6 +56,17 @@ describe('ListOfSubjects plan label', () => {
     expect(await screen.findByText('Plan 2018')).toBeInTheDocument();
     expect(screen.queryByText('Plan 3503')).not.toBeInTheDocument();
     expect(getCareerPlans).toHaveBeenCalledWith('c1');
+  });
+
+  it('omits the term for subjects without a fixed one', async () => {
+    renderList({
+      ...subject,
+      quadmester: null,
+      careers: [{ ...subject.careers[0], quadmester: null }],
+    });
+
+    expect(await screen.findByText('Plan 2018')).toBeInTheDocument();
+    expect(screen.queryByText(/Cuatrimestre/)).not.toBeInTheDocument();
   });
 
   it('shows no plan label when the plans cannot be loaded', async () => {

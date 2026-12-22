@@ -23,7 +23,8 @@ export type Subject = {
   urlPrograma: string;
   correlatives: string[];
   required: string[];
-  quadmester: number;
+  /** `null`: no fixed term (workshops, internships). */
+  quadmester: number | null;
   year: number;
   careers: SubjectCareer[];
   resourceCounts: ResourceCounts;
