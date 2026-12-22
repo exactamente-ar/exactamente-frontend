@@ -476,6 +476,7 @@ export async function checkDuplicate(
     subtype?: string;
     examYear?: number;
     examMonth?: number;
+    examDay?: number;
     topic?: number;
   },
   token: string,

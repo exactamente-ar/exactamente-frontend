@@ -11,10 +11,11 @@ vi.mock('@/features/auth/hooks/useAuth', () => ({
   useAuth: () => ({ token: 'token-de-prueba', logout: vi.fn() }),
 }));
 
-import { uploadResource } from '@/shared/services/api';
+import { checkDuplicate, uploadResource } from '@/shared/services/api';
 import { useUploadForm } from './useUploadForm';
 
 const mockUploadResource = vi.mocked(uploadResource);
+const mockCheckDuplicate = vi.mocked(checkDuplicate);
 
 const submitEvent = { preventDefault: () => {} } as React.FormEvent;
 
@@ -68,5 +69,39 @@ describe('useUploadForm — eventos de analítica', () => {
     await act(() => result.current.handleSubmit(submitEvent));
 
     expect(gtag).not.toHaveBeenCalled();
+  });
+});
+
+describe('useUploadForm — aviso de duplicados', () => {
+  // El backend compara el día en los finales: si no se manda, busca finales sin
+  // día y un repetido con fecha completa pasa sin aviso.
+  it('manda el día al chequear un final y frena la subida si hay similares', async () => {
+    const duplicate = {
+      hasSimilar: true,
+      similar: [{ id: 'r1', title: 'Final - Álgebra', status: 'published' }],
+    };
+    mockCheckDuplicate.mockResolvedValue({ data: duplicate, error: null });
+    const { result } = renderHook(() =>
+      useUploadForm({
+        careerId: 'career-1',
+        subjectId: 'subject-1',
+        type: 'final',
+        examYear: '2024',
+        examMonth: '7',
+        examDay: '15',
+      }),
+    );
+    act(() => {
+      result.current.onFileChange(new File(['%PDF'], 'final.pdf', { type: 'application/pdf' }));
+    });
+
+    await act(() => result.current.handleSubmit(submitEvent));
+
+    expect(mockCheckDuplicate).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'final', examYear: 2024, examMonth: 7, examDay: 15 }),
+      'token-de-prueba',
+    );
+    expect(result.current.duplicateWarning).toEqual(duplicate);
+    expect(mockUploadResource).not.toHaveBeenCalled();
   });
 });
