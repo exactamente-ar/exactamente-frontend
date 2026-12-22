@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/exactamente-ar/exactamente-frontend/compare/v1.1.1...v1.2.0) (2026-12-22)
+
+
+### Features
+
+* **home:** show only Exactas until multi-faculty ships ([#140](https://github.com/exactamente-ar/exactamente-frontend/issues/140)) ([2a1b8b1](https://github.com/exactamente-ar/exactamente-frontend/commit/2a1b8b17cdca7ebe7aede3a4979078b97f742a63))
+
+
+### Bug Fixes
+
+* **home:** unlock filters when a faculty comes from the URL or storage ([#142](https://github.com/exactamente-ar/exactamente-frontend/issues/142)) ([97f4da1](https://github.com/exactamente-ar/exactamente-frontend/commit/97f4da19dcc3fca8d5bac938111c0b1230b24dad))
+
 ## [1.1.1](https://github.com/exactamente-ar/exactamente-frontend/compare/v1.1.0...v1.1.1) (2026-12-15)
 
 
