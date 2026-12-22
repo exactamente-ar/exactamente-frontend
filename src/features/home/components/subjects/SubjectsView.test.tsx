@@ -8,6 +8,7 @@ vi.mock('@/shared/services/api', () => ({
   getCareers: vi.fn(),
   getSubjects: vi.fn(),
   getFacultyLinks: vi.fn(),
+  getCareerPlans: vi.fn().mockResolvedValue({ data: [], error: null }),
 }));
 
 import {

@@ -20,6 +20,14 @@ describe('pickPlan', () => {
     expect(pickPlan('', PLANS)).toBe('c1-2024');
   });
 
+  it('picks the default plan by its year, not by the shape of its id', () => {
+    const plans = [
+      { id: '7b0e2c1a-0000-4000-8000-000000000001', label: 'Plan 2011' },
+      { id: '7b0e2c1a-0000-4000-8000-000000000002', label: 'Plan 2024' },
+    ];
+    expect(pickPlan('', plans)).toBe(plans[1].id);
+  });
+
   it('picks the only plan, and replaces one the career no longer has', () => {
     expect(pickPlan('c1-1999', [PLANS[0]])).toBe('c1-2011');
   });

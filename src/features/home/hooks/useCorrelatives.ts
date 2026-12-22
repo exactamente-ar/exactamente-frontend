@@ -36,6 +36,8 @@ export function useCorrelatives(initialSelectedId: string) {
     subjects.forEach((subject) => {
       const year = subject.year;
       const quad = subject.quadmester;
+      // The diagram only has 1st and 2nd term columns.
+      if (quad === null) return;
 
       if (!plan[year]) plan[year] = {};
       if (!plan[year][quad]) plan[year][quad] = [];
