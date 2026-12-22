@@ -263,6 +263,7 @@ function backendFaculty(overrides: Record<string, unknown> = {}) {
     shortName: 'Exactas',
     slug: 'exactas',
     imageUrl: 'https://files.test/exactas.webp',
+    logoUrl: 'https://files.test/exactas-logo.png',
     description: 'Sistemas, Matemática y Física.',
     createdAt: '2026-01-01',
     ...overrides,
@@ -276,6 +277,7 @@ describe('mapFaculty', () => {
       name: 'Facultad de Ciencias Exactas',
       shortName: 'Exactas',
       imageUrl: 'https://files.test/exactas.webp',
+      logoUrl: 'https://files.test/exactas-logo.png',
       description: 'Sistemas, Matemática y Física.',
     });
   });

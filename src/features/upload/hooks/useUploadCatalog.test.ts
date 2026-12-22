@@ -57,9 +57,10 @@ beforeEach(() => {
     data: [
       {
         id: 'exactas',
-        name: 'Ciencias Exactas',
+        name: 'Facultad de Ciencias Exactas',
         shortName: 'EXA',
         imageUrl: null,
+        logoUrl: null,
         description: null,
       },
       {
@@ -67,6 +68,7 @@ beforeEach(() => {
         name: 'Ciencias Económicas',
         shortName: 'ECO',
         imageUrl: null,
+        logoUrl: null,
         description: null,
       },
     ],
@@ -105,7 +107,8 @@ const BASE: UploadCatalogParams = {
 };
 
 describe('useUploadCatalog — cascada facultad → carrera → plan → materia', () => {
-  it('carga las facultades de la universidad actual', async () => {
+  // The field is already labelled "Facultad": options drop the repeated prefix.
+  it('carga las facultades de la universidad actual, sin el prefijo "Facultad de"', async () => {
     const { result } = renderHook(() => useUploadCatalog(BASE));
 
     await waitFor(() =>

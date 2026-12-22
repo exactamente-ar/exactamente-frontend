@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCareerPlans, getCareers, getFaculties, getSubjects } from '@/shared/services/api';
 import { DEFAULT_PLAN_YEAR } from '@/features/home/constants/filter';
+import { splitFacultyName } from '@/features/home/utils/facultyName';
 import type { Subject } from '@/features/home/types/subjects';
 
 type Option = { value: string; label: string };
@@ -56,7 +57,12 @@ export function useUploadCatalog({
     let cancelled = false;
     getFaculties({ universityId }).then((r) => {
       if (cancelled) return;
-      setFaculties(r.error === null ? r.data.map((f) => ({ value: f.id, label: f.name })) : []);
+      // The field is labelled "Facultad": "Facultad de" would repeat on every option.
+      setFaculties(
+        r.error === null
+          ? r.data.map((f) => ({ value: f.id, label: splitFacultyName(f.name).title }))
+          : [],
+      );
     });
     return () => {
       cancelled = true;

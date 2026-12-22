@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog';
 import { cn } from '@/shared/lib/utils';
+import { splitFacultyName } from '@/features/home/utils/facultyName';
 import type { Faculty } from '@/shared/services/api';
 
 export type FacultyDialogMode = 'onboarding' | 'change';
@@ -101,23 +102,30 @@ function FacultyDialogBody({ mode, faculties, currentFacultyId, onConfirm, onClo
   const groupName = useId();
   const [selectedId, setSelectedId] = useState(isOnboarding ? '' : (currentFacultyId ?? ''));
 
-  const current = faculties.find((f) => f.id === currentFacultyId);
   const selected = faculties.find((f) => f.id === selectedId);
   const isCurrentSelected = !isOnboarding && selectedId === currentFacultyId;
   const canConfirm = Boolean(selected) && !isCurrentSelected;
 
-  const confirmLabel = selected
-    ? `${isOnboarding ? 'Continuar con' : 'Cambiar a'} ${selected.shortName}`
-    : 'Elegí una facultad';
+  // The title already asks for a faculty: the button doesn't repeat it.
+  const confirmLabel = isOnboarding
+    ? selected
+      ? `Continuar con ${selected.shortName}`
+      : 'Continuar'
+    : canConfirm
+      ? `Cambiar a ${selected!.shortName}`
+      : 'Cambiar';
 
   return (
     <>
       <div className='flex flex-1 flex-col gap-6 overflow-y-auto px-5 pb-3 pt-7 sm:px-8 sm:pt-8'>
         <div className='flex items-start gap-4'>
           <div className='flex flex-1 flex-col gap-2'>
-            <span className='text-xs font-medium uppercase tracking-widest text-foreground-muted'>
-              {isOnboarding ? 'Te damos la bienvenida' : `Tu facultad: ${current?.name ?? ''}`}
-            </span>
+            {/* In `change` mode the "Actual" badge already says which one is current. */}
+            {isOnboarding && (
+              <span className='text-xs font-medium uppercase tracking-widest text-foreground-muted'>
+                Te damos la bienvenida
+              </span>
+            )}
             <DialogTitle className='text-[26px] font-bold leading-tight tracking-normal sm:text-3xl'>
               {isOnboarding ? (
                 <>
@@ -131,8 +139,8 @@ function FacultyDialogBody({ mode, faculties, currentFacultyId, onConfirm, onClo
             </DialogTitle>
             <DialogDescription className='text-[15px] leading-relaxed text-foreground-secondary'>
               {isOnboarding
-                ? 'Te mostramos las materias de tu facultad. La podés cambiar cuando quieras desde el inicio.'
-                : 'Elegí la facultad que querés ver. Podés volver a cambiarla cuando quieras.'}
+                ? 'Te mostramos sus materias. Podés cambiarla cuando quieras.'
+                : 'Vas a ver sus materias y links.'}
             </DialogDescription>
           </div>
           {!isOnboarding && (
@@ -176,7 +184,8 @@ function FacultyDialogBody({ mode, faculties, currentFacultyId, onConfirm, onClo
                   {faculty.shortName.slice(0, 2).toUpperCase()}
                 </span>
                 <span className='flex flex-1 flex-wrap items-center gap-2 text-left text-base font-semibold'>
-                  {faculty.name}
+                  {/* The dialog is about faculties: "Facultad de" would repeat on every row. */}
+                  {splitFacultyName(faculty.name).title}
                   {isCurrent && (
                     <span className='rounded-full border border-white/24 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-foreground-secondary'>
                       Actual
@@ -203,7 +212,7 @@ function FacultyDialogBody({ mode, faculties, currentFacultyId, onConfirm, onClo
       <div className='flex items-center justify-between gap-4 border-t border-white/8 bg-[#0c0c0d] px-5 pb-7 pt-3.5 sm:border-0 sm:bg-transparent sm:px-8 sm:pb-8 sm:pt-3'>
         {isOnboarding ? (
           <span className='hidden text-[13px] text-foreground-muted sm:block'>
-            Paso obligatorio · una sola vez
+            Te lo preguntamos una sola vez
           </span>
         ) : (
           <span className='hidden sm:block' />
