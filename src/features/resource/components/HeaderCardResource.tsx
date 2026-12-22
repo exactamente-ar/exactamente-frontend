@@ -39,7 +39,9 @@ const ResourceHeader: React.FC<Props> = ({
   topic,
   mostRecent,
 }) => {
-  const dateLabel = examYear && examMonth ? `${MONTHS_SHORT[examMonth - 1]} ${examYear}` : null;
+  const dateLabel = examYear
+    ? [examMonth ? MONTHS_SHORT[examMonth - 1] : null, examYear].filter(Boolean).join(' ')
+    : null;
 
   return (
     <div className='p-6 pb-4'>
