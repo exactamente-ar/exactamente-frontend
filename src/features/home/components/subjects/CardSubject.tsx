@@ -15,6 +15,7 @@ type Props = {
   year: number;
   careers: SubjectCareer[];
   activeCareerId: string;
+  planYears: Record<string, number>;
   resourceCounts: ResourceCounts;
   homeQuery: string;
 };
@@ -60,11 +61,6 @@ function ResourceButton({
   );
 }
 
-function formatPlanId(planId: string): string {
-  const year = planId.match(/\d+$/)?.[0];
-  return year ? `Plan ${year}` : planId;
-}
-
 const STOPWORDS = new Set([
   'de',
   'del',
@@ -102,11 +98,13 @@ function Card({
   activeCareerId,
   resourceCounts,
   homeQuery,
+  planYears,
 }: Props) {
   const primaryCareer = careers.find((c) => c.careerId === activeCareerId) ?? careers[0];
   const displayYear = primaryCareer?.year ?? year;
   const displayQuadmester = primaryCareer?.quadmester ?? quadmester;
-  const planLabel = primaryCareer ? formatPlanId(primaryCareer.planId) : null;
+  const planYear = primaryCareer ? planYears[primaryCareer.planId] : undefined;
+  const planLabel = planYear ? `Plan ${planYear}` : null;
   const universityLabel = primaryCareer?.universityName;
   const facultyLabel = primaryCareer?.facultyName;
   const careerLabel = primaryCareer?.careerName;

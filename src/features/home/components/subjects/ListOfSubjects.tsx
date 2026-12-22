@@ -1,3 +1,4 @@
+import { usePlanYears } from '../../hooks/usePlanYears';
 import type { PropsListOfSubjects } from '../../types/filter';
 import Card from './CardSubject';
 import CardSubjectLoading from './CardSubjectLoading';
@@ -11,6 +12,14 @@ function ListOfSubjects({
   activeCareerId,
   homeQuery,
 }: PropsListOfSubjects) {
+  // Same career the card displays: the active one, or the subject's first.
+  const planYears = usePlanYears(
+    subjects.flatMap(({ careers }) => {
+      const career = careers.find((c) => c.careerId === activeCareerId) ?? careers[0];
+      return career ? [career.careerId] : [];
+    }),
+  );
+
   if (loading) {
     return (
       <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8'>
@@ -46,6 +55,7 @@ function ListOfSubjects({
               {...subject}
               activeCareerId={activeCareerId}
               homeQuery={homeQuery}
+              planYears={planYears}
             />
           ))
         )}
