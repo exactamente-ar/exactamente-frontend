@@ -46,7 +46,7 @@ export function formatCareers(careers: SubjectCareer[]): string | null {
 }
 
 /** Año y cuatrimestre de cursada, o `null` si el año no es válido. */
-export function formatCursada(year: number, quadmester: number): string | null {
+export function formatCursada(year: number, quadmester: number | null): string | null {
   if (!Number.isInteger(year) || year < 1) return null;
   const yearText = `${year}.º año`;
   return quadmester === 1 || quadmester === 2
