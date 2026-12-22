@@ -1,3 +1,4 @@
+import { ALL_PLANS } from '@/features/home/constants/filter';
 import type { Subject } from '@/features/home/types/subjects';
 
 export type YearOption = { label: string; value: number };
@@ -13,7 +14,8 @@ export function getCareerYears(subjects: Subject[], careerId: string, planId: st
   const years = new Set<number>();
   for (const s of subjects) {
     for (const c of s.careers) {
-      if (c.careerId === careerId && (!planId || c.planId === planId)) years.add(c.year);
+      const inPlan = !planId || planId === ALL_PLANS || c.planId === planId;
+      if (c.careerId === careerId && inPlan) years.add(c.year);
     }
   }
   return Array.from(years).sort((a, b) => a - b);

@@ -35,7 +35,7 @@ function ListOfSubjects({
               className='mx-auto cursor-pointer flex items-center duration-200 hover:scale-105 rounded-xl gradient-bg gradient-border font-bold text-white shadow-sm'
             >
               <div className='bg-black/40 mx-[1px] relative inset-0 z-0 rounded-2xl gap-2 flex items-center justify-center px-5 py-3'>
-                Restablecer filtros
+                Limpiar filtros
               </div>
             </button>
           </div>

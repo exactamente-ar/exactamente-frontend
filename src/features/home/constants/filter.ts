@@ -5,6 +5,12 @@ export const DEFAULT_CAREER_SHORT = 'Ing. en Sistemas';
 
 export const DEFAULT_PLAN_YEAR = 2024;
 
+/**
+ * "Every plan of the career". Not an empty id: an empty plan means none was
+ * chosen yet, and gets the default one picked for it.
+ */
+export const ALL_PLANS = 'all';
+
 export const INITIAL_FILTERS = {
   search: '',
   quadmester: 0,

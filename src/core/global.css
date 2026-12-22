@@ -228,6 +228,11 @@ select option {
   transition: opacity 0.3s ease;
 }
 
+/* A 2px ring: the only focus indicator of the home search, so it must stand out. */
+.search-gradient-border-thick::after {
+  padding: 2px;
+}
+
 .search-gradient-border:focus-within::after,
 .search-gradient-border.gradient-active::after,
 .search-gradient-border.gradient-hover:hover::after {

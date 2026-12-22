@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Subject, SubjectCareer } from '@/features/home/types/subjects';
+import { ALL_PLANS } from '@/features/home/constants/filter';
 import { getCareerYears, buildYearOptions } from './careerYears';
 
 const career = (careerId: string, planId: string, year: number): SubjectCareer => ({
@@ -8,6 +9,7 @@ const career = (careerId: string, planId: string, year: number): SubjectCareer =
   year,
   quadmester: 1,
   careerName: careerId,
+  facultyId: 'exactas',
   facultyName: 'Exactas',
   universityName: 'UNICEN',
 });
@@ -57,6 +59,14 @@ describe('getCareerYears', () => {
 
     expect(getCareerYears(subjects, 'c1', 'p2024')).toEqual([1]);
     expect(getCareerYears(subjects, 'c1', '')).toEqual([1, 4]);
+  });
+
+  it('con todos los planes, cuenta las materias de cualquier plan de la carrera', () => {
+    const subjects = [
+      subject('a', 1, [career('c1', 'p1', 1)]),
+      subject('b', 4, [career('c1', 'p2', 4)]),
+    ];
+    expect(getCareerYears(subjects, 'c1', ALL_PLANS)).toEqual([1, 4]);
   });
 
   it('uses the year in the career plan, not the one on the subject', () => {

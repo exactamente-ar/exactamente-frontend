@@ -29,3 +29,9 @@ export type ApiResourceCounts = ApiSchemas['ResourceCounts'];
 export type ApiPublicUser = ApiSchemas['PublicUser'];
 export type ApiResourceType = ApiSchemas['ResourceType'];
 export type ApiResourceSubtype = ApiSchemas['ResourceSubtype'];
+
+/** Facultad de `GET /faculties`: imagen y descripción desde backend v1.2.0. */
+export type ApiFaculty = ApiSchemas['Faculty'];
+
+/** Respuesta de `GET /faculties/:id/links`: secciones con sus links. */
+export type ApiFacultyLinkSectionList = ApiSchemas['FacultyLinkSectionList'];

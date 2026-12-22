@@ -44,7 +44,7 @@ function ResourceButton({
       url={isEmpty ? uploadUrl : resourceUrl}
       className={`group/resource hover:scale-105 justify-between active:scale-95 font-semibold flex items-center gap-3 transition-all duration-200 ${
         isEmpty
-          ? 'bg-gradient-to-br from-zinc-800/30 to-zinc-900/20 border border-zinc-700/30 hover:border-zinc-600/50 text-zinc-500 hover:text-zinc-400'
+          ? 'bg-gradient-to-br from-zinc-800/30 to-zinc-900/20 border border-zinc-700/30 hover:border-zinc-600/50 text-zinc-400 hover:text-zinc-300'
           : `grayscale-50 ${activeClass}`
       }`}
     >
@@ -53,7 +53,7 @@ function ResourceButton({
         <span>{label}</span>
       </div>
       <div className='flex items-center gap-1.5'>
-        <span className='text-xs opacity-60'>{count}</span>
+        <span className='text-xs opacity-80'>{count}</span>
         <IconLink size={20} />
       </div>
     </ContainerLink>
@@ -110,8 +110,14 @@ function Card({
   const universityLabel = primaryCareer?.universityName;
   const facultyLabel = primaryCareer?.facultyName;
   const careerLabel = primaryCareer?.careerName;
-  const planId = primaryCareer?.planId ?? '';
-  const uploadBase = `/upload?careerId=${activeCareerId}&planId=${planId}&subjectId=${id}`;
+  // Carrera, plan y facultad salen de la misma entrada: así el upload nunca
+  // recibe una carrera que no es de la facultad que preselecciona.
+  const uploadBase = `/upload?${new URLSearchParams({
+    facultyId: primaryCareer?.facultyId ?? '',
+    careerId: primaryCareer?.careerId ?? activeCareerId,
+    planId: primaryCareer?.planId ?? '',
+    subjectId: id,
+  })}`;
   const resourceSuffix = homeQuery ? `?home=${encodeURIComponent(homeQuery)}` : '';
   return (
     <article className='group rounded-xl bg-gradient-to-br from-zinc-900/50 to-zinc-950/95 border gradient-border  overflow-hidden hover:border-zinc-700/80 transition-all duration-300 hover:shadow-2xl hover:shadow-black/20 flex flex-col '>
@@ -121,7 +127,7 @@ function Card({
         <div className='absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-yellow-500/5 to-transparent rounded-full blur-3xl' />
         <div className='relative z-10'>
           {(universityLabel || facultyLabel || careerLabel) && (
-            <div className='flex flex-wrap items-center gap-1 mb-2 text-xs text-zinc-500'>
+            <div className='flex flex-wrap items-center gap-1 mb-2 text-xs text-zinc-400'>
               {universityLabel && <span>{abbreviateUniversity(universityLabel)}</span>}
               {universityLabel && facultyLabel && <span>·</span>}
               {facultyLabel && <span>{facultyLabel}</span>}
@@ -138,9 +144,15 @@ function Card({
                 {planLabel}
               </span>
             )}
-            {planLabel && <span className='text-zinc-600'>·</span>}
+            {planLabel && (
+              <span aria-hidden='true' className='text-zinc-600'>
+                ·
+              </span>
+            )}
             <span>{displayQuadmester}º Cuatrimestre</span>
-            <span className='text-zinc-600'>·</span>
+            <span aria-hidden='true' className='text-zinc-600'>
+              ·
+            </span>
             <span>{displayYear}º Año</span>
           </div>
         </div>
@@ -149,7 +161,7 @@ function Card({
       <div className='flex flex-col items-start gap-4 p-6 flex-shrink-0'>
         {/* Recursos */}
         <div className='w-full'>
-          <h4 className='font-semibold tracking-widest text-zinc-500 text-xs uppercase mb-3'>
+          <h4 className='font-semibold tracking-widest text-zinc-400 text-xs uppercase mb-3'>
             Recursos
           </h4>
 

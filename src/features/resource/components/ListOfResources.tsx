@@ -12,11 +12,28 @@ interface Props {
 }
 
 const ListOfResources: React.FC<Props> = ({ resources, type, error, loading = true }) => {
-  const sorted = [...(resources ?? [])].sort((a, b) => {
-    const yearDiff = (b.examYear ?? 0) - (a.examYear ?? 0);
-    if (yearDiff !== 0) return yearDiff;
-    return (b.examMonth ?? 0) - (a.examMonth ?? 0);
-  });
+  // Undated resources go in their own section: they can't be ordered by date.
+  const dated = (resources ?? [])
+    .filter((r) => r.examYear !== null)
+    .sort((a, b) => b.examYear! - a.examYear! || (b.examMonth ?? 0) - (a.examMonth ?? 0));
+  const undated = (resources ?? [])
+    .filter((r) => r.examYear === null)
+    .sort((a, b) => a.title.localeCompare(b.title, 'es', { numeric: true }));
+
+  const renderCard = (resource: ResourceFetch, mostRecent: boolean) => (
+    <CardResource
+      key={resource.id}
+      id={resource.id}
+      title={resource.title}
+      fileUrl={resource.fileUrl}
+      type={type}
+      subtype={resource.subtype}
+      examYear={resource.examYear}
+      examMonth={resource.examMonth}
+      topic={resource.topic}
+      mostRecent={mostRecent}
+    />
+  );
 
   if (loading) {
     return (
@@ -39,7 +56,7 @@ const ListOfResources: React.FC<Props> = ({ resources, type, error, loading = tr
 
   return (
     <div className='grid grid-cols-1 gap-4 mt-4'>
-      {sorted.length === 0 ? (
+      {dated.length + undated.length === 0 ? (
         <div className='flex flex-col w-full px-6 py-10 rounded-xl bg-gradient-to-br from-zinc-900/90 to-zinc-950/95 border gradient-border  overflow-hidden hover:border-zinc-700/80 text-center shadow-md'>
           <h2 className='text-xl font-semibold text-zinc-100 mb-2'>Sin resultados</h2>
           <p className='text-zinc-400 mb-4'>No se encontraron {type} disponibles.</p>
@@ -55,20 +72,14 @@ const ListOfResources: React.FC<Props> = ({ resources, type, error, loading = tr
         </div>
       ) : (
         <>
-          {sorted.map((resource, i) => (
-            <CardResource
-              key={resource.id}
-              id={resource.id}
-              title={resource.title}
-              fileUrl={resource.fileUrl}
-              type={type}
-              subtype={resource.subtype}
-              examYear={resource.examYear}
-              examMonth={resource.examMonth}
-              topic={resource.topic}
-              mostRecent={i === 0}
-            />
-          ))}
+          {dated.map((resource, i) => renderCard(resource, i === 0))}
+
+          {dated.length > 0 && undated.length > 0 && (
+            <h2 className='mt-6 border-b border-zinc-800 pb-2 text-lg font-semibold text-zinc-400'>
+              Sin fecha
+            </h2>
+          )}
+          {undated.map((resource) => renderCard(resource, false))}
 
           <a
             href='/upload'
