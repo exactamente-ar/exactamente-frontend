@@ -68,9 +68,9 @@ export function groupSubjects(subjects: Subject[]): IndexUniversity[] {
         career.years.sort((a, b) => a.year - b.year);
         for (const year of career.years) {
           year.subjects.sort(
-            // Subjects without a fixed term go last, as the backend lists them.
             (a, b) =>
-              (a.quadmester ?? 3) - (b.quadmester ?? 3) || a.title.localeCompare(b.title, 'es'),
+              (a.quadmester ?? Infinity) - (b.quadmester ?? Infinity) ||
+              a.title.localeCompare(b.title, 'es'),
           );
         }
       }

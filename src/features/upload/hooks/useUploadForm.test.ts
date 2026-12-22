@@ -33,6 +33,7 @@ afterEach(() => {
 function renderFilledForm() {
   const { result } = renderHook(() =>
     useUploadForm({
+      facultyId: 'faculty-1',
       careerId: 'career-1',
       subjectId: 'subject-1',
       type: 'resumen',
@@ -68,5 +69,81 @@ describe('useUploadForm — eventos de analítica', () => {
     await act(() => result.current.handleSubmit(submitEvent));
 
     expect(gtag).not.toHaveBeenCalled();
+  });
+});
+
+describe('useUploadForm — facultad', () => {
+  it('cambiar de facultad limpia carrera, plan y materia', () => {
+    const { result } = renderHook(() =>
+      useUploadForm({
+        facultyId: 'faculty-1',
+        careerId: 'career-1',
+        planId: 'plan-1',
+        subjectId: 'subject-1',
+      }),
+    );
+
+    act(() => result.current.onFacultyChange('faculty-2'));
+
+    expect(result.current.formData).toMatchObject({
+      facultyId: 'faculty-2',
+      careerId: '',
+      planId: '',
+      subjectId: '',
+    });
+  });
+
+  it('preseleccionar la facultad actual no pisa la que vino del borrador', () => {
+    const { result } = renderHook(() =>
+      useUploadForm({ facultyId: 'faculty-borrador', careerId: 'career-1' }),
+    );
+
+    act(() => result.current.preselectFaculty('faculty-actual'));
+
+    expect(result.current.formData.facultyId).toBe('faculty-borrador');
+    expect(result.current.formData.careerId).toBe('career-1');
+  });
+
+  it('preseleccionar sin facultad elegida la completa sin limpiar la carrera de los query params', () => {
+    const { result } = renderHook(() => useUploadForm({ careerId: 'career-1', planId: 'plan-1' }));
+
+    act(() => result.current.preselectFaculty('faculty-actual'));
+
+    expect(result.current.formData).toMatchObject({
+      facultyId: 'faculty-actual',
+      careerId: 'career-1',
+      planId: 'plan-1',
+    });
+  });
+
+  it('exige una facultad para enviar', async () => {
+    const { result } = renderHook(() => useUploadForm());
+
+    await act(() => result.current.handleSubmit(submitEvent));
+
+    expect(result.current.errors.facultyId).toBe('Seleccioná una facultad');
+  });
+
+  it('después de una subida exitosa conserva la facultad y limpia el resto', async () => {
+    mockUploadResource.mockResolvedValue({ data: {}, error: null } as never);
+    const { result } = renderHook(() =>
+      useUploadForm({
+        facultyId: 'faculty-1',
+        careerId: 'career-1',
+        subjectId: 'subject-1',
+        type: 'resumen',
+        title: 'Resumen',
+        examYear: '2024',
+        examMonth: '6',
+      }),
+    );
+    act(() => {
+      result.current.onFileChange(new File(['%PDF'], 'r.pdf', { type: 'application/pdf' }));
+    });
+
+    await act(() => result.current.handleSubmit(submitEvent));
+
+    expect(result.current.formData.facultyId).toBe('faculty-1');
+    expect(result.current.formData.careerId).toBe('');
   });
 });

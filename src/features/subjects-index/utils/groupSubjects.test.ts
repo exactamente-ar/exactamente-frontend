@@ -9,6 +9,7 @@ function career(overrides: Partial<SubjectCareer> = {}): SubjectCareer {
     year: 1,
     quadmester: 1,
     careerName: 'Ingeniería de Sistemas',
+    facultyId: 'exactas',
     facultyName: 'Facultad de Ciencias Exactas',
     universityName: 'UNICEN',
     ...overrides,
@@ -139,5 +140,16 @@ describe('groupSubjects', () => {
     expect(years.map((y) => y.year)).toEqual([1, 2]);
     expect(years[0].subjects.map((s) => s.id)).toEqual(['q1a', 'q1b', 'q2']);
     expect(years[0].subjects[2].quadmester).toBe(2);
+  });
+
+  it('pone al final las materias sin cuatrimestre', () => {
+    const result = groupSubjects([
+      subject({ id: 'none', title: 'Taller', careers: [career({ quadmester: null })] }),
+      subject({ id: 'q2', title: 'Álgebra', careers: [career({ quadmester: 2 })] }),
+    ]);
+
+    const years = result[0].faculties[0].careers[0].years;
+
+    expect(years[0].subjects.map((s) => s.id)).toEqual(['q2', 'none']);
   });
 });

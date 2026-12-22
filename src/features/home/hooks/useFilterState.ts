@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   DraftFilters,
   AppliedFilters,
   ResolvedDefaultScope,
 } from '@/features/home/types/filter';
 import { readStoredFaculty, type StoredFaculty } from '@/features/home/utils/storedFaculty';
+import {
+  readStoredCareer,
+  writeStoredCareer,
+  type StoredCareer,
+} from '@/features/home/utils/storedCareer';
 
 const EMPTY_DRAFT: DraftFilters = {
   universityId: '',
@@ -53,6 +58,7 @@ export function buildFilterSearchParams(applied: AppliedFilters): URLSearchParam
 export function readInitialFilters(
   defaultScope: ResolvedDefaultScope | null,
   storedFaculty: StoredFaculty | null = null,
+  storedCareer: StoredCareer | null = null,
 ): {
   applied: AppliedFilters;
   urlHadUniversity: boolean;
@@ -93,14 +99,17 @@ export function readInitialFilters(
   }
 
   // La facultad que el usuario eligió la última vez gana sobre el default:
-  // el que vuelve cae en su facultad, no siempre en la de arranque. La carrera
-  // arranca vacía, se re-elige al cambiar de facultad.
+  // el que vuelve cae en su facultad, no siempre en la de arranque, con la
+  // carrera y el plan que había elegido en ella (si los hay). Si esa carrera ya
+  // no existe, SubjectsView la descarta al cargar las carreras.
   if (storedFaculty) {
     return {
       applied: {
         ...EMPTY_DRAFT,
         universityId: storedFaculty.universityId,
         facultyId: storedFaculty.facultyId,
+        careerId: storedCareer?.careerId ?? '',
+        planId: storedCareer?.careerId ? storedCareer.planId : '',
         search,
       },
       urlHadUniversity: false,
@@ -128,11 +137,22 @@ export const useFilterState = (defaultScope: ResolvedDefaultScope | null) => {
   const defaultScopeRef = useRef(defaultScope);
   defaultScopeRef.current = defaultScope;
 
-  const [applied, setApplied] = useState<AppliedFilters>(() => {
-    const { applied, urlHadUniversity } = readInitialFilters(defaultScope, readStoredFaculty());
-    urlHadUniversityRef.current = urlHadUniversity;
-    return applied;
-  });
+  // The first render must match the server one, which can't see the URL or
+  // localStorage: reading them here made hydration keep the server's DOM
+  // (filters stuck `disabled` for anyone with a stored faculty). They are
+  // applied right after mount instead, before the browser paints.
+  const [applied, setApplied] = useState<AppliedFilters>(() => ({ ...EMPTY_APPLIED }));
+
+  useLayoutEffect(() => {
+    const storedFaculty = readStoredFaculty();
+    const initial = readInitialFilters(
+      defaultScopeRef.current,
+      storedFaculty,
+      storedFaculty ? readStoredCareer(storedFaculty.facultyId) : null,
+    );
+    urlHadUniversityRef.current = initial.urlHadUniversity;
+    setApplied(initial.applied);
+  }, []);
 
   // Apply default scope when it resolves (no-cache case: scope was null on mount)
   useEffect(() => {
@@ -157,9 +177,23 @@ export const useFilterState = (defaultScope: ResolvedDefaultScope | null) => {
     return () => clearTimeout(timer);
   }, [applied]);
 
+  // Remember the career and plan per faculty. Without a career the faculty's
+  // entry is dropped: the user cleared it, or it was invalid.
+  useEffect(() => {
+    if (!applied.facultyId) return;
+    writeStoredCareer(applied.facultyId, { careerId: applied.careerId, planId: applied.planId });
+  }, [applied.facultyId, applied.careerId, applied.planId]);
+
   const commitFilter = useCallback(
     <K extends keyof DraftFilters>(key: K, value: DraftFilters[K]) => {
-      setApplied((prev) => applyCascade(prev, key, value));
+      // A new faculty comes back with the career the user had chosen in it,
+      // never with the previous faculty's (the cascade already cleared it).
+      const restored =
+        key === 'facultyId' ? readStoredCareer(value as DraftFilters['facultyId']) : null;
+      setApplied((prev) => {
+        const next = applyCascade(prev, key, value);
+        return restored ? { ...next, ...restored } : next;
+      });
     },
     [],
   );
@@ -168,7 +202,7 @@ export const useFilterState = (defaultScope: ResolvedDefaultScope | null) => {
     setApplied((prev) => ({ ...prev, search }));
   }, []);
 
-  // "Restablecer filtros" mantiene la facultad actual y limpia el resto
+  // "Limpiar filtros" mantiene la facultad actual y limpia el resto
   // (carrera, plan, año, cuatrimestre, búsqueda). Saltar a otra facultad al
   // resetear es desconcertante cuando hay varias.
   const clearAll = useCallback(() => {
