@@ -6,6 +6,9 @@ vi.mock('@/shared/services/api', () => ({
   getFaculties: vi.fn(),
 }));
 
+vi.mock('astro:transitions/client', () => ({ navigate: vi.fn() }));
+
+import { navigate } from 'astro:transitions/client';
 import { getFaculties, type Faculty } from '@/shared/services/api';
 import { OPEN_FACULTY_CHANGE_EVENT } from '@/features/home/utils/facultyDialogEvents';
 import { publishCurrentFaculty } from '@/features/home/utils/currentFaculty';
@@ -33,14 +36,20 @@ const ingenieria: Faculty = {
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
+  window.history.replaceState(null, '', '/');
   vi.mocked(getFaculties).mockResolvedValue({ data: [exactas, ingenieria], error: null });
 });
 
 afterEach(() => {
   act(() => publishCurrentFaculty(null));
+  act(() => publishHeroInView(null));
 });
 
 describe('FacultyChip', () => {
+  beforeEach(() => {
+    act(() => publishHeroInView(false));
+  });
+
   it('on the home, opens the change-faculty dialog for the faculty the home shows', async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
@@ -86,19 +95,59 @@ describe('FacultyChip', () => {
     expect(screen.getByTestId('faculty-chip-placeholder')).toBeInTheDocument();
   });
 
-  it('outside the home, shows the stored faculty as a link to the home', async () => {
-    localStorage.setItem(
-      STORED_FACULTY_KEY,
-      JSON.stringify({ universityId: 'u1', facultyId: 'f2' }),
+  const store = (facultyId: string) =>
+    localStorage.setItem(STORED_FACULTY_KEY, JSON.stringify({ universityId: 'u1', facultyId }));
+
+  async function changeFaculty(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(
+      await screen.findByRole('button', { name: 'Cambiar de facultad (actual: Ingeniería)' }),
     );
+    await user.click(screen.getByRole('radio', { name: /Exactas/ }));
+    await user.click(screen.getByRole('button', { name: 'Cambiar a Exactas' }));
+  }
+
+  it('outside the home, changes the faculty without leaving the page', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/colaborar');
+    store('f2');
     render(<FacultyChip />);
 
-    const link = await screen.findByRole('link', {
-      name: 'Ir al inicio (facultad: Ingeniería)',
-    });
-    expect(link).toHaveAttribute('href', '/');
-    expect(link).toHaveTextContent('Ingeniería');
+    await changeFaculty(user);
+
+    expect(
+      screen.getByRole('button', { name: 'Cambiar de facultad (actual: Exactas)' }),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem(STORED_FACULTY_KEY)).toContain('"facultyId":"f1"');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
     expect(getFaculties).toHaveBeenCalledWith({ universityId: 'u1' });
+  });
+
+  // The subject on screen belongs to the previous faculty.
+  it.each(['/abc/resumenes', '/abc/parciales', '/abc/finales'])(
+    'on %s, goes to the home of the new faculty',
+    async (path) => {
+      const user = userEvent.setup();
+      window.history.replaceState(null, '', path);
+      store('f2');
+      render(<FacultyChip />);
+
+      await changeFaculty(user);
+
+      expect(navigate).toHaveBeenCalledWith('/');
+    },
+  );
+
+  it('on the home, waits for the hero before showing anything', async () => {
+    act(() => publishHeroInView(null));
+    store('f2');
+    render(<FacultyChip />);
+    await act(async () => {});
+
+    expect(screen.queryByRole('button')).toBeNull();
+
+    act(() => publishCurrentFaculty(ingenieria));
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('renders nothing when no faculty is known', () => {
@@ -111,10 +160,6 @@ describe('FacultyChip', () => {
 
 // The hero already names the faculty: the chip only shows up once it scrolls away.
 describe('FacultyChip while the hero is on screen', () => {
-  afterEach(() => {
-    act(() => publishHeroInView(false));
-  });
-
   it('on the home, stays hidden while the hero title is visible and shows after scrolling', () => {
     publishCurrentFaculty(exactas);
     act(() => publishHeroInView(true));
@@ -130,6 +175,7 @@ describe('FacultyChip while the hero is on screen', () => {
   });
 
   it('off the home, always shows the stored faculty', async () => {
+    window.history.replaceState(null, '', '/colaborar');
     localStorage.setItem(
       STORED_FACULTY_KEY,
       JSON.stringify({ universityId: 'u1', facultyId: 'f1' }),
@@ -137,6 +183,6 @@ describe('FacultyChip while the hero is on screen', () => {
     act(() => publishHeroInView(true));
     render(<FacultyChip />);
 
-    expect(await screen.findByRole('link', { name: /Ir al inicio/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Cambiar de facultad/ })).toBeInTheDocument();
   });
 });

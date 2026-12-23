@@ -36,3 +36,12 @@ describe('Header.astro', () => {
     expect(html).toContain('href="/upload"');
   });
 });
+
+// Navigating must not remount the header: its islands would reload and flicker.
+describe('Header.astro across navigations', () => {
+  it('persists the header element', async () => {
+    const html = await render();
+
+    expect(html).toMatch(/<header\b[^>]*data-astro-transition-persist/);
+  });
+});

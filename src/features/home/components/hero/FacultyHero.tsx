@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { GraduationCap } from 'lucide-react';
+import { ChevronDown, GraduationCap } from 'lucide-react';
 import { useBrokenImage } from '@/features/home/hooks/useBrokenImage';
 import { splitFacultyName } from '@/features/home/utils/facultyName';
+import { openFacultyChange } from '@/features/home/utils/facultyDialogEvents';
 import { publishHeroInView } from '@/features/home/utils/heroVisibility';
 import type { Faculty } from '@/shared/services/api';
 
@@ -18,8 +19,8 @@ type Props = {
  * whatever the home puts first (the subject search and filters). The search
  * never waits for the faculty: while it loads only the name is a placeholder,
  * and without a faculty the card holds just the search.
- * Changing faculty and uploading live in the header (faculty chip and
- * "Subir Recurso"), so the hero has no actions of its own.
+ * Its only action is changing faculty, in the top right corner: uploading
+ * lives in the header.
  * Every faculty shares the same style; the image is what tells them apart.
  */
 function FacultyHero({ faculty, loading, children }: Props) {
@@ -46,7 +47,18 @@ function FacultyHero({ faculty, loading, children }: Props) {
         )}
 
         {faculty ? (
-          <FacultyTitle faculty={faculty} titleId={titleId} />
+          // On mobile the button takes its own row so it never squeezes the name.
+          <div className='flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-5'>
+            <button
+              type='button'
+              onClick={(event) => openFacultyChange(event.currentTarget)}
+              className='inline-flex min-h-9 flex-none cursor-pointer items-center gap-1.5 self-end rounded-full border border-white/15 bg-white/5 py-1 pr-3 pl-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:order-last md:self-start md:text-sm'
+            >
+              Cambiar de facultad
+              <ChevronDown aria-hidden='true' className='size-3.5' strokeWidth={2.2} />
+            </button>
+            <FacultyTitle faculty={faculty} titleId={titleId} />
+          </div>
         ) : (
           loading && <FacultyTitleLoading />
         )}
@@ -66,14 +78,18 @@ function useHeroInViewReporter() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      publishHeroInView(false);
+      return () => publishHeroInView(null);
+    }
     const observer = new IntersectionObserver(([entry]) => {
       if (entry) publishHeroInView(entry.isIntersecting);
     });
     observer.observe(el);
     return () => {
       observer.disconnect();
-      publishHeroInView(false);
+      publishHeroInView(null);
     };
   }, []);
   return ref;
@@ -139,18 +155,29 @@ function FacultyTitle({ faculty, titleId }: { faculty: Faculty; titleId: string 
  * the search below doesn't move when the faculty arrives.
  */
 function FacultyTitleLoading() {
-  const bar = 'animate-pulse rounded bg-zinc-700/50 motion-reduce:animate-none';
+  // Same shimmer as the subject card skeletons.
+  const shimmer =
+    'shimmer bg-gradient-to-r from-zinc-800 via-zinc-700 to-zinc-800 motion-reduce:animate-none';
   return (
     <div
       data-testid='faculty-hero-loading'
       aria-busy='true'
       aria-label='Cargando facultad'
-      className='flex items-center gap-4 md:gap-5'
+      className='flex animate-pulse flex-col gap-3 motion-reduce:animate-none md:flex-row'
     >
-      <div className={`${LOGO_SIZE} ${bar}`} />
-      <div className='flex flex-col'>
-        <div className={`h-[22px] w-24 md:h-6 ${bar}`} />
-        <div className={`mt-0.5 h-[34px] w-52 md:h-[46px] md:w-80 ${bar}`} />
+      {/* Keeps the row the change-faculty button takes on mobile. */}
+      <div className='h-9 md:hidden' />
+      <div className='flex items-center gap-4 md:gap-5'>
+        <div className={`${LOGO_SIZE} ${shimmer}`} />
+        <div className='flex flex-col'>
+          <div className='flex h-[22px] items-center md:h-6'>
+            <div className={`h-3.5 w-24 rounded ${shimmer}`} />
+          </div>
+          {/* The row is as tall as the name; the bar, as tall as its letters. */}
+          <div className='mt-0.5 flex h-[34px] items-center md:h-[46px]'>
+            <div className={`h-6 w-52 rounded-lg md:h-8 md:w-80 ${shimmer}`} />
+          </div>
+        </div>
       </div>
     </div>
   );

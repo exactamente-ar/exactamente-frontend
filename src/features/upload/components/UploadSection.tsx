@@ -1,7 +1,7 @@
 import { useUploadForm } from '@/features/upload/hooks/useUploadForm';
 import SuccessModal from './SuccesModal';
 import UploadForm from './UploadForm';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AuthProvider } from '@/features/auth/context/AuthContext';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useCurrentFaculty } from '@/features/upload/hooks/useCurrentFaculty';
@@ -58,9 +58,15 @@ function UploadSectionInner() {
     if (skeleton) skeleton.style.display = 'none';
   }, []);
 
+  const appliedFacultyRef = useRef('');
   useEffect(() => {
-    if (currentFaculty?.facultyId) preselectFaculty(currentFaculty.facultyId);
-    // preselectFaculty solo completa la facultad si está vacía: no pisa el borrador.
+    const facultyId = currentFaculty?.facultyId;
+    if (!facultyId) return;
+    // First time, only fill an empty field so the draft wins. After that it is
+    // the user changing faculty from the header, which replaces the choice.
+    if (appliedFacultyRef.current) onFacultyChange(facultyId);
+    else preselectFaculty(facultyId);
+    appliedFacultyRef.current = facultyId;
   }, [currentFaculty?.facultyId]);
 
   const { faculties, careers, plans, subjects } = useUploadCatalog({
