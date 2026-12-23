@@ -82,4 +82,17 @@ describe('Footer.astro', () => {
       expect(body).toMatch(/<svg\b[^>]*aria-hidden="true"/);
     }
   });
+
+  // The footer is shared by every faculty: it can't name or link a single one.
+  it.each([{}, { hideSponsor: true }])(
+    'has nothing specific to one faculty (%o)',
+    async (props) => {
+      const container = await AstroContainer.create();
+      const html = await container.renderToString(Footer, { props });
+
+      expect(html).not.toContain('exa.unicen.edu.ar');
+      expect(html).not.toContain('guarani.unicen.edu.ar');
+      expect(html).not.toContain('Ciencias Exactas');
+    },
+  );
 });

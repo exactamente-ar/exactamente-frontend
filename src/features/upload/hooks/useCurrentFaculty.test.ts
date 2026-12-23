@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ResolvedDefaultScope } from '@/features/home/types/filter';
 
 let defaultScope: ResolvedDefaultScope | null = null;
@@ -8,7 +8,7 @@ vi.mock('@/features/home/hooks/useResolvedDefaultScope', () => ({
   useResolvedDefaultScope: () => ({ defaultScope, scopeError: null, scopeReady: true }),
 }));
 
-import { STORED_FACULTY_KEY } from '@/features/home/utils/storedFaculty';
+import { STORED_FACULTY_KEY, writeStoredFaculty } from '@/features/home/utils/storedFaculty';
 import { useCurrentFaculty } from './useCurrentFaculty';
 
 beforeEach(() => {
@@ -40,5 +40,13 @@ describe('useCurrentFaculty', () => {
     const { result } = renderHook(() => useCurrentFaculty());
 
     expect(result.current).toBeNull();
+  });
+
+  it('follows a faculty change made while the page is open', () => {
+    const { result } = renderHook(() => useCurrentFaculty());
+
+    act(() => writeStoredFaculty({ universityId: 'unicen', facultyId: 'economicas' }));
+
+    expect(result.current).toEqual({ universityId: 'unicen', facultyId: 'economicas' });
   });
 });

@@ -7,6 +7,7 @@ import FacultyChip from '@/features/home/components/faculty/FacultyChip';
 <header
   class='fixed top-2 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-6xl 2xl:max-w-8xl rounded-2xl bg-gradient-to-br from-zinc-900/80 to-zinc-950/80 backdrop-blur-md gradient-border-all shadow-2xl shadow-black/50'
   id='blur-element'
+  transition:persist
 >
   <div class='relative w-full pl-3 sm:pl-4 pr-1 sm:pr-2'>
     <div class='flex h-16 items-center justify-between'>
@@ -125,66 +126,46 @@ import FacultyChip from '@/features/home/components/faculty/FacultyChip';
 </div>
 
 <script>
-  const mobileMenuButton = document.querySelector('.mobile-menu-button');
-  const mobileMenu = document.querySelector('.mobile-menu');
-  const mobileOverlay = document.querySelector('.mobile-overlay');
-  const hamburgerIcon = document.querySelector('.hamburger-icon');
-  const closeIcon = document.querySelector('.close-icon');
+  // With ClientRouter this module runs once, while the header persists and the
+  // mobile menu is replaced on every navigation: listen on `document` and look
+  // the elements up when they are needed.
   let isMenuOpen = false;
 
-  function toggleMenu() {
-    isMenuOpen = !isMenuOpen;
+  function setMenu(open: boolean) {
+    isMenuOpen = open;
+    const button = document.querySelector('.mobile-menu-button');
+    const menu = document.querySelector('.mobile-menu');
+    const overlay = document.querySelector('.mobile-overlay');
 
-    if (isMenuOpen) {
-      // Abrir menú
-      mobileMenu?.classList.remove('-translate-y-4', 'opacity-0', 'pointer-events-none');
-      mobileMenu?.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
-      mobileMenu?.removeAttribute('inert');
-      mobileOverlay?.classList.remove('opacity-0', 'pointer-events-none');
-      mobileOverlay?.classList.add('opacity-100', 'pointer-events-auto');
+    menu?.classList.toggle('-translate-y-4', !open);
+    menu?.classList.toggle('opacity-0', !open);
+    menu?.classList.toggle('pointer-events-none', !open);
+    menu?.classList.toggle('translate-y-0', open);
+    menu?.classList.toggle('opacity-100', open);
+    menu?.classList.toggle('pointer-events-auto', open);
+    menu?.toggleAttribute('inert', !open);
 
-      // Cambiar iconos
-      hamburgerIcon?.classList.add('hidden');
-      closeIcon?.classList.remove('hidden');
+    overlay?.classList.toggle('opacity-0', !open);
+    overlay?.classList.toggle('pointer-events-none', !open);
+    overlay?.classList.toggle('opacity-100', open);
+    overlay?.classList.toggle('pointer-events-auto', open);
 
-      // Actualizar aria-expanded
-      mobileMenuButton?.setAttribute('aria-expanded', 'true');
+    button?.querySelector('.hamburger-icon')?.classList.toggle('hidden', open);
+    button?.querySelector('.close-icon')?.classList.toggle('hidden', !open);
+    button?.setAttribute('aria-expanded', String(open));
 
-      // Prevenir scroll del body
-      document.body.style.overflow = 'hidden';
-    } else {
-      // Cerrar menú
-      mobileMenu?.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
-      mobileMenu?.classList.add('-translate-y-4', 'opacity-0', 'pointer-events-none');
-      mobileMenu?.setAttribute('inert', '');
-      mobileOverlay?.classList.remove('opacity-100', 'pointer-events-auto');
-      mobileOverlay?.classList.add('opacity-0', 'pointer-events-none');
-
-      hamburgerIcon?.classList.remove('hidden');
-      closeIcon?.classList.add('hidden');
-
-      mobileMenuButton?.setAttribute('aria-expanded', 'false');
-
-      document.body.style.overflow = '';
-    }
+    // Keeps the page behind the menu from scrolling.
+    document.body.style.overflow = open ? 'hidden' : '';
   }
 
-  mobileMenuButton?.addEventListener('click', toggleMenu);
-  mobileOverlay?.addEventListener('click', toggleMenu);
-
-  const mobileLinks = document.querySelectorAll('.mobile-menu a');
-  mobileLinks.forEach((link) => {
-    link.addEventListener('click', () => {
-      if (isMenuOpen) {
-        toggleMenu();
-      }
-    });
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    if (target.closest('.mobile-menu-button, .mobile-overlay')) setMenu(!isMenuOpen);
+    else if (isMenuOpen && target.closest('.mobile-menu a')) setMenu(false);
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isMenuOpen) {
-      toggleMenu();
-    }
+    if (e.key === 'Escape' && isMenuOpen) setMenu(false);
   });
 
   let scrollTicking = false;
@@ -193,19 +174,16 @@ import FacultyChip from '@/features/home/components/faculty/FacultyChip';
     scrollTicking = true;
     requestAnimationFrame(() => {
       const element = document.getElementById('blur-element');
-      if (element) {
-        const blurred = element.classList.contains('backdrop-blur-xl');
-        const shouldBlur = window.scrollY > 15;
-        if (shouldBlur && !blurred) element.classList.add('backdrop-blur-xl');
-        else if (!shouldBlur && blurred) element.classList.remove('backdrop-blur-xl');
-      }
+      element?.classList.toggle('backdrop-blur-xl', window.scrollY > 15);
       scrollTicking = false;
     });
   };
 
-  if (typeof window !== 'undefined') {
-    window.addEventListener('scroll', handleScroll, { passive: true });
-  }
+  window.addEventListener('scroll', handleScroll, { passive: true });
+  document.addEventListener('astro:after-swap', () => {
+    setMenu(false);
+    handleScroll();
+  });
 </script>
 
 <style>

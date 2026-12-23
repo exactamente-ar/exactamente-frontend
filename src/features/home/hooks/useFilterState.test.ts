@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { buildFilterSearchParams, readInitialFilters, useFilterState } from './useFilterState';
 import type { AppliedFilters } from '@/features/home/types/filter';
@@ -242,5 +242,21 @@ describe('useFilterState', () => {
     });
 
     expect(readStoredCareer('f1')).toBeNull();
+  });
+});
+
+// Astro's ClientRouter keeps its own data in history.state: dropping it breaks "back".
+describe('useFilterState URL sync', () => {
+  it('keeps the history state when it rewrites the URL', () => {
+    vi.useFakeTimers();
+    window.history.replaceState({ index: 3 }, '', '/');
+    const { result } = renderHook(() => useFilterState(null));
+
+    act(() => result.current.setSearch('algebra'));
+    act(() => vi.advanceTimersByTime(300));
+
+    expect(window.location.search).toBe('?q=algebra');
+    expect(window.history.state).toEqual({ index: 3 });
+    vi.useRealTimers();
   });
 });

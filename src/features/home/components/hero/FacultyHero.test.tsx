@@ -7,6 +7,7 @@ vi.mock('@/shared/services/api', () => ({
 
 import { getFacultyLinks, type Faculty } from '@/shared/services/api';
 import { getHeroInView } from '@/features/home/utils/heroVisibility';
+import { OPEN_FACULTY_CHANGE_EVENT } from '@/features/home/utils/facultyDialogEvents';
 import FacultyHero from './FacultyHero';
 
 const exactas: Faculty = {
@@ -110,12 +111,23 @@ describe('FacultyHero', () => {
     expect(screen.queryByText('Facultad de')).not.toBeInTheDocument();
   });
 
-  // The search is right there, and the header has the faculty chip and
-  // "Subir Recurso": the hero has no call to action of its own.
-  it('offers no actions of its own', () => {
+  it('lets the user change faculty from the card', () => {
+    const onOpen = vi.fn();
+    window.addEventListener(OPEN_FACULTY_CHANGE_EVENT, onOpen);
     render(<FacultyHero faculty={exactas} loading={false} />);
 
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Cambiar de facultad' });
+    // The name and logo are already in the card: the button doesn't repeat them.
+    expect(button).not.toHaveTextContent('Exactas');
+    fireEvent.click(button);
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    window.removeEventListener(OPEN_FACULTY_CHANGE_EVENT, onOpen);
+  });
+
+  it('offers no faculty change without a faculty', () => {
+    render(<FacultyHero faculty={null} loading={false} />);
+
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -145,6 +157,8 @@ describe('FacultyHero', () => {
     expect(placeholder).toHaveAttribute('aria-busy', 'true');
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Buscar' })).toBeInTheDocument();
+    // Same animation as the subject card skeletons.
+    expect(placeholder.querySelectorAll('.shimmer')).toHaveLength(3);
   });
 
   it('without a faculty still shows the search, with no name or placeholder', () => {
@@ -192,6 +206,7 @@ describe('FacultyHero visibility', () => {
 
     act(() => observe([{ isIntersecting: true }]));
     unmount();
-    expect(getHeroInView()).toBe(false);
+    // Unknown again: the next hero has not reported yet.
+    expect(getHeroInView()).toBeNull();
   });
 });

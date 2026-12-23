@@ -172,7 +172,7 @@ export const useFilterState = (defaultScope: ResolvedDefaultScope | null) => {
   useEffect(() => {
     const timer = setTimeout(() => {
       const qs = buildFilterSearchParams(applied).toString();
-      history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname);
+      history.replaceState(history.state, '', qs ? `?${qs}` : window.location.pathname);
     }, 300);
     return () => clearTimeout(timer);
   }, [applied]);
