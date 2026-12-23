@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import '@fontsource-variable/rubik';
 import '@/core/global.css';
 import GoogleAnalytics from '@/shared/components/GoogleAnalytics.astro';
@@ -44,6 +45,7 @@ const ogImageUrl = toAbsoluteUrl(ogImage);
     <meta name='generator' content={Astro.generator} />
     <meta name='google-site-verification' content='W4j-waCOcYtizIRcI-3fHGekR9CnUWYutunME4biXhc' />
     <GoogleAnalytics />
+    <ClientRouter />
 
     <title>{fullTitle}</title>
     <meta name='description' content={description} />

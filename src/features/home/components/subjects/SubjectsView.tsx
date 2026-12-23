@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import FilterBar from './FilterBar';
-import FacultySelector from './FacultySelector';
+import FacultyHero from '@/features/home/components/hero/FacultyHero';
+import FacultyPicker from '@/features/home/components/faculty/FacultyPicker';
+import FacultyLinks from '@/features/home/components/faculty/FacultyLinks';
 import ListOfSubjects from './ListOfSubjects';
+import SubjectsListHeader from './SubjectsListHeader';
 import { useFilterState, buildFilterSearchParams } from '@/features/home/hooks/useFilterState';
 import { useFilterOptions } from '@/features/home/hooks/useFilterOptions';
 import { useResolvedDefaultScope } from '@/features/home/hooks/useResolvedDefaultScope';
 import { useSubjects } from '@/features/home/hooks/useSubjects';
 import { useYearFilter } from '@/features/home/hooks/useYearFilter';
-import { writeStoredFaculty } from '@/features/home/utils/storedFaculty';
+import { publishCurrentFaculty } from '@/features/home/utils/currentFaculty';
 import type { FilterOptions } from '@/features/home/types/filter';
-import { DEFAULT_PLAN_YEAR } from '@/features/home/constants/filter';
+import { pickPlan } from '@/features/home/utils/pickPlan';
 
+/**
+ * The home: the faculty hero with the search and filters inside it, then the
+ * subjects (count, "Limpiar filtros" and the list) and the faculty links.
+ */
 function SubjectsView() {
   const { defaultScope, scopeError, scopeReady } = useResolvedDefaultScope();
   const filterState = useFilterState(defaultScope);
@@ -21,45 +28,55 @@ function SubjectsView() {
     [universityId, facultyId, careerId, planId, year, quadmester],
   );
 
+  const { commitFilter } = filterState;
+  const resetCareer = useCallback(() => commitFilter('careerId', ''), [commitFilter]);
+
   const {
+    faculties,
     universityOptions,
     facultyOptions,
     careerOptions,
     loadingUniversities,
     loadingFaculties,
     loadingCareers,
-  } = useFilterOptions(filtersForOptions);
+  } = useFilterOptions(filtersForOptions, { onInvalidCareer: resetCareer });
 
-  const { filteredSubjects, loading, showMore, hasMore, planOptions } = useSubjects(
+  const { filteredSubjects, loading, showMore, hasMore, total, planOptions } = useSubjects(
     filterState.applied,
     scopeReady,
   );
 
-  const { commitFilter } = filterState;
   const resetYear = useCallback(() => commitFilter('year', 0), [commitFilter]);
   const yearOptions = useYearFilter({ facultyId, careerId, planId, year }, scopeReady, resetYear);
 
+  // Pick the plan when none (or one the career no longer has, e.g. a stale
+  // stored choice) is applied. "Every plan" stays as chosen.
   useEffect(() => {
-    if (planOptions.length === 1 && filterState.applied.planId !== planOptions[0].id) {
-      filterState.commitFilter('planId', planOptions[0].id);
-      return;
-    }
-    if (planOptions.length > 1 && !filterState.applied.planId) {
-      const defaultPlan = planOptions.find(
-        (p) => p.id.match(/\d+$/)?.[0] === String(DEFAULT_PLAN_YEAR),
-      );
-      if (defaultPlan) filterState.commitFilter('planId', defaultPlan.id);
-    }
-  }, [planOptions]);
+    if (loading || planOptions.length === 0) return;
+    const current = filterState.applied.planId;
+    const nextId = pickPlan(current, planOptions);
+    if (nextId !== current) commitFilter('planId', nextId);
+  }, [planOptions, loading]);
 
-  // Solo se persiste la facultad que el usuario elige a mano (no la de arranque),
-  // así el que nunca cambió de facultad conserva su carrera por defecto al volver.
-  const handleFacultyChange = useCallback(
+  const currentFaculty = useMemo(
+    () => faculties.find((f) => f.id === facultyId) ?? null,
+    [faculties, facultyId],
+  );
+
+  // The header chip lives in another island: it reads the faculty from here.
+  useEffect(() => {
+    publishCurrentFaculty(currentFaculty);
+  }, [currentFaculty]);
+  useEffect(() => () => publishCurrentFaculty(null), []);
+
+  // The picker already stored the choice. A new faculty resets career, plan
+  // and year (useFilterState cascades them). Re-confirming the applied one
+  // keeps the rest of the scope (e.g. the default career).
+  const handleFacultyPicked = useCallback(
     (id: string) => {
-      commitFilter('facultyId', id);
-      if (id) writeStoredFaculty({ universityId, facultyId: id });
+      if (id !== facultyId) commitFilter('facultyId', id);
     },
-    [commitFilter, universityId],
+    [commitFilter, facultyId],
   );
 
   const homeQuery = useMemo(
@@ -94,19 +111,31 @@ function SubjectsView() {
 
   return (
     <>
-      <FacultySelector
-        options={options.faculties}
-        value={facultyId}
-        onChange={handleFacultyChange}
-        loading={options.loadingFaculties}
+      <FacultyPicker
+        universityId={universityId}
+        faculties={faculties}
+        currentFacultyId={facultyId}
+        onSelect={handleFacultyPicked}
       />
-      <FilterBar
+      <FacultyHero
+        faculty={currentFaculty}
+        loading={
+          !scopeError &&
+          (!scopeReady || loadingFaculties || (Boolean(universityId) && faculties.length === 0))
+        }
+      >
+        <FilterBar
+          applied={filterState.applied}
+          commitFilter={filterState.commitFilter}
+          setSearch={filterState.setSearch}
+          options={options}
+          scopeError={scopeError}
+        />
+      </FacultyHero>
+      <SubjectsListHeader
         applied={filterState.applied}
-        commitFilter={filterState.commitFilter}
-        setSearch={filterState.setSearch}
-        clearAll={filterState.clearAll}
-        options={options}
-        scopeError={scopeError}
+        resultCount={total}
+        onClearAll={filterState.clearAll}
       />
       <ListOfSubjects
         subjects={filteredSubjects}
@@ -117,6 +146,7 @@ function SubjectsView() {
         activeCareerId={filterState.applied.careerId}
         homeQuery={homeQuery}
       />
+      <FacultyLinks faculty={currentFaculty} />
     </>
   );
 }
