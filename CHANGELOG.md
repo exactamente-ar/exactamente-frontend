@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/exactamente-ar/exactamente-frontend/compare/v1.2.0...v1.3.0) (2026-12-23)
+
+
+### Features
+
+* **multi-faculty:** support choosing and switching between faculties ([#148](https://github.com/exactamente-ar/exactamente-frontend/issues/148)) ([2cc1359](https://github.com/exactamente-ar/exactamente-frontend/commit/2cc13590a61655f528d6ab9a3f61e10565f99ece))
+
 ## [1.2.0](https://github.com/exactamente-ar/exactamente-frontend/compare/v1.1.1...v1.2.0) (2026-12-22)
 
 
