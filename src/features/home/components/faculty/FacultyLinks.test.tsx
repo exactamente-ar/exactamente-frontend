@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('@/shared/services/api', () => ({
@@ -95,6 +95,29 @@ describe('FacultyLinks', () => {
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(link).toHaveClass('min-h-11', 'focus-visible:outline-2');
+  });
+
+  it('shows each link with its preview image and the site it goes to', async () => {
+    render(<FacultyLinks faculty={exactas} />);
+
+    const card = await findCard('Ingreso');
+    const link = within(card).getByRole('link', { name: 'Ingreso 1 (pestaña nueva)' });
+    expect(link).toHaveTextContent('ingreso1.test');
+    expect(link.querySelector('img')).toHaveAttribute(
+      'src',
+      '/api/link-preview?faculty=f1&link=Ingreso1',
+    );
+  });
+
+  it('keeps the icon of the link type when there is no preview image', async () => {
+    render(<FacultyLinks faculty={exactas} />);
+    const card = await findCard('Ingreso');
+    const link = within(card).getByRole('link', { name: 'Ingreso 1 (pestaña nueva)' });
+
+    fireEvent.error(link.querySelector('img')!);
+
+    expect(link.querySelector('img')).toBeNull();
+    expect(link.querySelector('[data-kind="web"] svg')).not.toBeNull();
   });
 
   it('keeps the glow decorative and draws no icon behind the card', async () => {

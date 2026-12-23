@@ -3,6 +3,8 @@ import { ArrowUpRight } from 'lucide-react';
 import { useFacultyLinks } from '@/features/home/hooks/useFacultyLinks';
 import { useMediaQuery } from '@/features/home/hooks/useMediaQuery';
 import { balanceColumns } from '@/features/home/utils/balanceColumns';
+import LinkThumbnail from './LinkThumbnail';
+import { linkHost } from '@/features/home/utils/linkKind';
 import { linkSectionBackground } from '@/features/home/utils/linkSectionColors';
 import type { Faculty, FacultyLinkSection } from '@/shared/services/api';
 
@@ -37,7 +39,13 @@ function FacultyLinks({ faculty }: Props) {
   if (sections === null) return <FacultyLinksLoading />;
   if (sections.length === 0) return null;
 
-  return <FacultyLinksBlock name={faculty.shortName || faculty.name} sections={sections} />;
+  return (
+    <FacultyLinksBlock
+      facultyId={faculty.id}
+      name={faculty.shortName || faculty.name}
+      sections={sections}
+    />
+  );
 }
 
 /**
@@ -64,7 +72,15 @@ function FacultyLinksLoading() {
   );
 }
 
-function FacultyLinksBlock({ name, sections }: { name: string; sections: FacultyLinkSection[] }) {
+function FacultyLinksBlock({
+  facultyId,
+  name,
+  sections,
+}: {
+  facultyId: string;
+  name: string;
+  sections: FacultyLinkSection[];
+}) {
   const headingId = useId();
   // Mobile by default: the links only render after a client-side fetch, so
   // the real value is already known by then and nothing jumps.
@@ -93,7 +109,12 @@ function FacultyLinksBlock({ name, sections }: { name: string; sections: Faculty
         {columns.map((column, index) => (
           <div key={index} data-testid='faculty-links-column' className={COLUMN_CLASS}>
             {column.map((section) => (
-              <LinkSectionCard key={section.id} section={section} visibleCount={visibleCount} />
+              <LinkSectionCard
+                key={section.id}
+                facultyId={facultyId}
+                section={section}
+                visibleCount={visibleCount}
+              />
             ))}
           </div>
         ))}
@@ -108,9 +129,11 @@ function FacultyLinksBlock({ name, sections }: { name: string; sections: Faculty
  * sections collapse to the first few links with a toggle for the rest.
  */
 function LinkSectionCard({
+  facultyId,
   section,
   visibleCount,
 }: {
+  facultyId: string;
   section: FacultyLinkSection;
   visibleCount: number;
 }) {
@@ -122,28 +145,34 @@ function LinkSectionCard({
   const shownLinks = expanded ? section.links : section.links.slice(0, visibleCount);
 
   return (
-    <article className={`${CARD_CLASS} px-6.5 pt-6.5 pb-3.5`}>
+    <article className={`${CARD_CLASS} px-5 pt-6 pb-3.5`}>
       <div
         aria-hidden='true'
         // Soft radial gradients instead of a blur filter: filters on these
         // layers didn't paint in some browsers.
-        className='absolute inset-0 -z-10 opacity-10'
+        className='absolute inset-0 -z-10 opacity-[0.07]'
         style={{ background: glow.css }}
       />
       <div aria-hidden='true' className='absolute inset-0 -z-10' style={{ background: VEIL }} />
 
-      <h3 className='mb-3 text-[22px] leading-tight font-bold text-white'>{section.name}</h3>
-      <ul id={listId} className='-mx-3'>
+      <h3 className='mb-2 text-[22px] leading-tight font-bold text-white'>{section.name}</h3>
+      <ul id={listId} className='-mx-2'>
         {shownLinks.map((link) => (
           <li key={link.id}>
             <a
               href={link.url}
               target='_blank'
               rel='noopener noreferrer'
-              className='flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-[15px] text-foreground-secondary transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white'
+              className='flex min-h-11 items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-white/[0.07] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white'
             >
-              <span>
-                {link.label} <span className='sr-only'>(pestaña nueva)</span>
+              <LinkThumbnail facultyId={facultyId} linkId={link.id} url={link.url} />
+              <span className='min-w-0 flex-1'>
+                <span className='block text-[15px] leading-snug font-semibold text-foreground'>
+                  {link.label} <span className='sr-only'>(pestaña nueva)</span>
+                </span>
+                <span aria-hidden='true' className='block truncate text-[13px] text-zinc-400'>
+                  {linkHost(link.url)}
+                </span>
               </span>
               <ArrowUpRight aria-hidden='true' className='size-4 flex-none text-foreground-muted' />
             </a>
@@ -156,7 +185,7 @@ function LinkSectionCard({
           aria-expanded={expanded}
           aria-controls={listId}
           onClick={() => setExpanded((value) => !value)}
-          className='-mx-3 mt-1 flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-[15px] font-medium text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white'
+          className='-mx-2 mt-1 flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-[15px] font-medium text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white'
         >
           {expanded ? 'Ver menos' : `Ver ${hiddenCount} más`}
         </button>
