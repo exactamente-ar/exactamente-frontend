@@ -195,6 +195,8 @@ export function useUploadForm(initialValues?: InitialValues) {
           subtype: formData.subtype || undefined,
           examYear: Number(formData.examYear),
           examMonth: Number(formData.examMonth),
+          examDay:
+            formData.type === 'final' && formData.examDay ? Number(formData.examDay) : undefined,
           topic: formData.topic && formData.topic !== 'none' ? Number(formData.topic) : undefined,
         },
         token,
