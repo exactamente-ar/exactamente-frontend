@@ -1,33 +1,9 @@
 ---
 import ContainerSection from '@/shared/components/ContainerSection.astro';
-import SponsorsStrip from '@/features/home/components/sponsors/SponsorsStrip.astro';
 import SubjectsView from './SubjectsView';
 ---
 
-<ContainerSection id='subjects' className='py-30 relative'>
-  <div class='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
-    <h1 class='text-xl font-bold text-foreground sm:text-3xl text-center md:text-left'>
-      Explora las Materias de
-      <span class='gradient-text'> tu Carrera </span>
-    </h1>
-    <SponsorsStrip />
-  </div>
-  {
-    /*
-    Client only: the filters read the URL and localStorage on first render. Server
-    HTML would differ and React does not fix attributes on hydration, which left
-    the filters stuck as disabled.
-  */
-  }
-  <SubjectsView client:only='react'>
-    <div slot='fallback' class='min-h-screen'></div>
-  </SubjectsView>
-  {/* Link plano para los crawlers que no ejecutan JS y no ven el listado de la isla. */}
-  <p class='mt-10 text-center'>
-    <a
-      href='/materias'
-      class='text-sm font-semibold text-zinc-400 hover:text-zinc-200 underline underline-offset-4 transition-colors duration-200'
-      >Ver todas las materias</a
-    >
-  </p>
+<ContainerSection id='subjects' className='pt-24 pb-20 md:pt-28 relative'>
+  {/* The island owns the outline: the faculty hero h1, then the subjects and links h2s. */}
+  <SubjectsView client:load />
 </ContainerSection>

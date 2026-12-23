@@ -1,12 +1,12 @@
 import { useUploadForm } from '@/features/upload/hooks/useUploadForm';
 import SuccessModal from './SuccesModal';
 import UploadForm from './UploadForm';
-import { useEffect, useState } from 'react';
-import { getCareers, getSubjects, getCareerPlans } from '@/shared/services/api';
-import { DEFAULT_PLAN_YEAR } from '@/features/home/constants/filter';
-import type { Subject } from '@/features/home/types/subjects';
+import { useEffect, useRef, useState } from 'react';
 import { AuthProvider } from '@/features/auth/context/AuthContext';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { useCurrentFaculty } from '@/features/upload/hooks/useCurrentFaculty';
+import { useUploadCatalog } from '@/features/upload/hooks/useUploadCatalog';
+import { readInitialUploadValues } from '@/features/upload/utils/uploadDraft';
 
 const tiposRecurso = [
   { value: 'resumen', label: 'Resumen' },
@@ -16,32 +16,13 @@ const tiposRecurso = [
 
 function parseInitialValues() {
   if (typeof window === 'undefined') return {};
-
-  const draftRaw = localStorage.getItem('exactamente_upload_draft');
-  if (draftRaw) {
-    localStorage.removeItem('exactamente_upload_draft');
-    try {
-      return JSON.parse(draftRaw);
-    } catch {
-      // Draft corrupto en localStorage: se ignora y se sigue con los query params.
-    }
-  }
-
-  const params = new URLSearchParams(window.location.search);
-  const careerId = params.get('careerId');
-  const planId = params.get('planId');
-  const subjectId = params.get('subjectId');
-  const type = params.get('type');
-  const result: Record<string, string> = {};
-  if (careerId) result.careerId = careerId;
-  if (planId) result.planId = planId;
-  if (subjectId) result.subjectId = subjectId;
-  if (type === 'resumen' || type === 'parcial' || type === 'final') result.type = type;
-  return result;
+  return readInitialUploadValues(window.location.search);
 }
 
 function UploadSectionInner() {
   const { token, loading: authLoading } = useAuth();
+  // Se lee una sola vez: el borrador se consume al leerlo.
+  const [initialValues] = useState(parseInitialValues);
   const {
     formData,
     errors,
@@ -49,6 +30,8 @@ function UploadSectionInner() {
     uploading,
     uploadError,
     duplicateWarning,
+    onFacultyChange,
+    preselectFaculty,
     onCareerChange,
     onPlanChange,
     onSubjectChange,
@@ -66,58 +49,34 @@ function UploadSectionInner() {
     onDuplicateConfirm,
     handleSubmit,
     closeSuccess,
-  } = useUploadForm(parseInitialValues());
+  } = useUploadForm(initialValues);
 
-  const [careers, setCareers] = useState<{ value: string; label: string }[]>([]);
-  const [plans, setPlans] = useState<{ value: string; label: string }[]>([]);
-  const [allSubjects, setAllSubjects] = useState<Subject[]>([]);
-  const [subjects, setSubjects] = useState<{ value: string; label: string }[]>([]);
+  const currentFaculty = useCurrentFaculty();
 
   useEffect(() => {
     const skeleton = document.getElementById('upload-skeleton');
     if (skeleton) skeleton.style.display = 'none';
   }, []);
 
+  const appliedFacultyRef = useRef('');
   useEffect(() => {
-    getCareers().then(({ data }) => {
-      setCareers(data.map((c) => ({ value: c.id, label: c.name })));
-    });
-  }, []);
+    const facultyId = currentFaculty?.facultyId;
+    if (!facultyId) return;
+    // First time, only fill an empty field so the draft wins. After that it is
+    // the user changing faculty from the header, which replaces the choice.
+    if (appliedFacultyRef.current) onFacultyChange(facultyId);
+    else preselectFaculty(facultyId);
+    appliedFacultyRef.current = facultyId;
+  }, [currentFaculty?.facultyId]);
 
-  useEffect(() => {
-    if (!formData.careerId) {
-      setPlans([]);
-      setAllSubjects([]);
-      setSubjects([]);
-      return;
-    }
-    getCareerPlans(formData.careerId).then(({ data }) => {
-      const mapped = data.map((p) => ({ value: p.id, label: p.name }));
-      setPlans(mapped);
-      if (!formData.planId) {
-        if (mapped.length === 1) {
-          onPlanChange(mapped[0].value);
-        } else if (mapped.length > 1) {
-          const defaultPlan = data.find((p) => p.year === DEFAULT_PLAN_YEAR);
-          if (defaultPlan) onPlanChange(defaultPlan.id);
-        }
-      }
-    });
-    getSubjects({ careerId: formData.careerId }).then(({ data }) => {
-      setAllSubjects(data);
-    });
-  }, [formData.careerId]);
-
-  useEffect(() => {
-    if (!formData.planId) {
-      setSubjects([]);
-      return;
-    }
-    const filtered = allSubjects
-      .filter((s) => s.careers.some((c) => c.planId === formData.planId))
-      .map((s) => ({ value: s.id, label: s.title }));
-    setSubjects(filtered);
-  }, [formData.planId, allSubjects]);
+  const { faculties, careers, plans, subjects } = useUploadCatalog({
+    universityId: currentFaculty?.universityId ?? '',
+    facultyId: formData.facultyId,
+    careerId: formData.careerId,
+    planId: formData.planId,
+    onAutoSelectPlan: onPlanChange,
+    onInvalidCareer: () => onCareerChange(''),
+  });
 
   return (
     <>
@@ -126,6 +85,7 @@ function UploadSectionInner() {
         <UploadForm
           formData={formData}
           errors={errors}
+          faculties={faculties}
           careers={careers}
           plans={plans}
           subjects={subjects}
@@ -133,6 +93,7 @@ function UploadSectionInner() {
           uploading={uploading}
           uploadError={uploadError}
           duplicateWarning={duplicateWarning}
+          onFacultyChange={onFacultyChange}
           onCareerChange={onCareerChange}
           onPlanChange={onPlanChange}
           onSubjectChange={onSubjectChange}

@@ -1,6 +1,7 @@
 import type { Subject } from '@/features/home/types/subjects';
 import type { ResourceFetch, StringResource } from '@/features/resource/types/resource';
 import type { PublicUser } from '@/features/auth/types/auth';
+import type { ApiFaculty, ApiFacultyLinkSectionList } from '@/shared/types/contract';
 
 // Backend types
 type BackendCareer = {
@@ -14,14 +15,6 @@ type BackendCareer = {
 
 type BackendUniversity = {
   id: string;
-  name: string;
-  shortName: string;
-  createdAt: string;
-};
-
-type BackendFaculty = {
-  id: string;
-  universityId: string;
   name: string;
   shortName: string;
   createdAt: string;
@@ -43,6 +36,23 @@ export type Faculty = {
   id: string;
   name: string;
   shortName: string;
+  /** Hero background photo (public R2 URL), or null. */
+  imageUrl: string | null;
+  /** Faculty logo (public R2 URL), shown in the hero circle and the header chip, or null. */
+  logoUrl: string | null;
+  description: string | null;
+};
+
+export type FacultyLink = {
+  id: string;
+  label: string;
+  url: string;
+};
+
+export type FacultyLinkSection = {
+  id: string;
+  name: string;
+  links: FacultyLink[];
 };
 
 export type CareerPlan = {
@@ -69,6 +79,7 @@ type BackendSubject = {
     year: number;
     quadmester: number;
     careerName: string;
+    facultyId: string;
     facultyName: string;
     universityName: string;
   }>;
@@ -175,6 +186,19 @@ export function mapSubject(backend: BackendSubject): Subject {
   };
 }
 
+export function mapFaculty(backend: ApiFaculty): Faculty {
+  const description = backend.description?.trim() ? backend.description : null;
+  return {
+    id: backend.id,
+    name: backend.name,
+    // The short name is optional in the API; the chip and the dialog need a label.
+    shortName: backend.shortName?.trim() ? backend.shortName : backend.name,
+    imageUrl: backend.imageUrl || null,
+    logoUrl: backend.logoUrl || null,
+    description,
+  };
+}
+
 export function mapResource(backend: BackendResource): ResourceFetch {
   return {
     id: backend.id,
@@ -202,15 +226,9 @@ export function getResourceDownloadUrl(id: string): string {
   return `${BASE_URL}/api/v1/resources/${id}/download`;
 }
 
-/**
- * The site only lists Exactas until multi-faculty ships. Remove this limit then.
- * Lookups by id or slug are not limited, so existing links keep working.
- */
-export const VISIBLE_FACULTY_ID = 'FACET';
-
-export function getCareers(_params?: { facultyId?: string }): Promise<ApiResult<Career[]>> {
+export function getCareers(params?: { facultyId?: string }): Promise<ApiResult<Career[]>> {
   const url = new URL(`${BASE_URL}/api/v1/careers`);
-  url.searchParams.set('facultyId', VISIBLE_FACULTY_ID);
+  if (params?.facultyId) url.searchParams.set('facultyId', params.facultyId);
   const key = url.toString();
   return withCache(key, async () => {
     try {
@@ -258,17 +276,36 @@ export function getFaculties(params: { universityId: string }): Promise<ApiResul
     try {
       const response = await fetch(key);
       if (!response.ok) return { data: [], error: `Request failed with status ${response.status}` };
-      const json: { data: BackendFaculty[] } = await response.json();
+      const json: { data: ApiFaculty[] } = await response.json();
+      return { data: json.data.map(mapFaculty), error: null };
+    } catch (err) {
       return {
-        data: json.data
-          .filter(({ id }) => id === VISIBLE_FACULTY_ID)
-          .map(({ id, name, shortName }) => ({ id, name, shortName })),
+        data: [],
+        error: err instanceof Error ? err.message : 'Unknown error fetching faculties',
+      };
+    }
+  });
+}
+
+export function getFacultyLinks(facultyId: string): Promise<ApiResult<FacultyLinkSection[]>> {
+  const key = `${BASE_URL}/api/v1/faculties/${encodeURIComponent(facultyId)}/links`;
+  return withCache(key, async () => {
+    try {
+      const response = await fetch(key);
+      if (!response.ok) return { data: [], error: `Request failed with status ${response.status}` };
+      const json: ApiFacultyLinkSectionList = await response.json();
+      return {
+        data: json.data.map((section) => ({
+          id: section.id,
+          name: section.name,
+          links: section.links.map(({ id, label, url }) => ({ id, label, url })),
+        })),
         error: null,
       };
     } catch (err) {
       return {
         data: [],
-        error: err instanceof Error ? err.message : 'Unknown error fetching faculties',
+        error: err instanceof Error ? err.message : 'Unknown error fetching faculty links',
       };
     }
   });
@@ -304,45 +341,21 @@ export function getCareerPlans(careerId: string): Promise<ApiResult<CareerPlan[]
   });
 }
 
-export function getSubjects(params?: Record<string, string>): Promise<ApiResult<Subject[]>> {
-  const url = new URL(`${BASE_URL}/api/v1/subjects`);
-  url.searchParams.set('limit', '100');
-  if (params) {
-    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  }
-  if (!params?.slug) url.searchParams.set('facultyId', VISIBLE_FACULTY_ID);
-  const key = url.toString();
-  return withCache(key, async () => {
-    try {
-      const response = await fetch(key);
-      if (!response.ok) return { data: [], error: `Request failed with status ${response.status}` };
-      const json: BackendPaginatedResponse<BackendSubject> = await response.json();
-      return { data: json.data.map(mapSubject), error: null };
-    } catch (err) {
-      return {
-        data: [],
-        error: err instanceof Error ? err.message : 'Unknown error fetching subjects',
-      };
-    }
-  });
-}
-
 // Tope de `limit` que acepta GET /subjects (subjectFiltersSchema en el backend).
 const SUBJECTS_MAX_LIMIT = 100;
 
 /**
- * Todas las materias, recorriendo cada página del listado.
- *
- * A diferencia de `getSubjects`, no se corta en la primera página: lo usan el
- * índice `/materias` y el sitemap, que tienen que listar el catálogo completo.
- * Si falla cualquier página devuelve error en vez de un listado parcial.
+ * Every subject matching `params`, walking each page of the listing so the
+ * result is never cut at the backend's page size. If any page fails it returns
+ * an error instead of a partial list.
  */
-export function getAllSubjects(): Promise<ApiResult<Subject[]>> {
+export function getSubjects(params?: Record<string, string>): Promise<ApiResult<Subject[]>> {
   const baseUrl = new URL(`${BASE_URL}/api/v1/subjects`);
   baseUrl.searchParams.set('limit', String(SUBJECTS_MAX_LIMIT));
-  baseUrl.searchParams.set('facultyId', VISIBLE_FACULTY_ID);
-  const key = `${baseUrl.toString()}&all=true`;
-  return withCache(key, async () => {
+  if (params) {
+    for (const [k, v] of Object.entries(params)) baseUrl.searchParams.set(k, v);
+  }
+  return withCache(baseUrl.toString(), async () => {
     try {
       const subjects: Subject[] = [];
       let page = 1;
@@ -367,6 +380,13 @@ export function getAllSubjects(): Promise<ApiResult<Subject[]>> {
       };
     }
   });
+}
+
+/**
+ * El catálogo completo, sin filtros: lo usan el índice `/materias` y el sitemap.
+ */
+export function getAllSubjects(): Promise<ApiResult<Subject[]>> {
+  return getSubjects();
 }
 
 export async function getSubjectById(id: string): Promise<Subject | null> {
@@ -476,6 +496,7 @@ export async function checkDuplicate(
     subtype?: string;
     examYear?: number;
     examMonth?: number;
+    examDay?: number;
     topic?: number;
   },
   token: string,

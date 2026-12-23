@@ -1,5 +1,13 @@
 export const STORED_FACULTY_KEY = 'exactamente:selectedFaculty:v1';
 
+/** Fired on `window` after the user's choice is saved, for islands that read it. */
+export const FACULTY_CHANGED_EVENT = 'exactamente:faculty-changed';
+
+export function subscribeStoredFaculty(listener: () => void): () => void {
+  window.addEventListener(FACULTY_CHANGED_EVENT, listener);
+  return () => window.removeEventListener(FACULTY_CHANGED_EVENT, listener);
+}
+
 export type StoredFaculty = {
   universityId: string;
   facultyId: string;
@@ -29,6 +37,7 @@ export function writeStoredFaculty(scope: StoredFaculty): void {
   if (!scope.universityId || !scope.facultyId) return;
   try {
     window.localStorage.setItem(STORED_FACULTY_KEY, JSON.stringify(scope));
+    window.dispatchEvent(new Event(FACULTY_CHANGED_EVENT));
   } catch {
     // Cuota llena o modo privado: se sigue sin persistir la elección.
   }

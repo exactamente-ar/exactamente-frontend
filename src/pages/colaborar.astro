@@ -1,36 +1,59 @@
 ---
 import Layout from '@/layouts/Layout.astro';
+import ContributeWays from '@/shared/components/ContributeWays.astro';
 import SupportOptions from '@/shared/components/SupportOptions.astro';
 import { MONTHLY_COST_USD } from '@/shared/constants/support';
+
+const CARD =
+  'rounded-[20px] border border-white/10 bg-gradient-to-br from-zinc-900/90 to-zinc-950/95 p-6';
+const COSTS = ['Servidor', 'Base de datos', 'Almacenamiento de PDF', 'Dominio'];
 ---
 
 <Layout
   title='Colaborar'
   description='Cómo colaborar con Exactamente para sostener los costos del sitio.'
 >
-  <div class='max-w-3xl pt-24 pb-16'>
-    <h1 class='text-3xl font-bold text-zinc-100 mb-10'>
-      Colabora con <span class='gradient-text'>exactamente</span>
-    </h1>
+  <div class='mx-auto w-full max-w-3xl pt-28 pb-16'>
+    <header class='mx-auto mb-8 max-w-xl text-center'>
+      <h1 class='mb-3 text-3xl font-bold text-zinc-100 sm:text-4xl'>
+        Colaborá con <span class='gradient-text'>exactamente</span>
+      </h1>
+      <p class='text-foreground-muted'>
+        Lo hacen estudiantes, para estudiantes. Con un aporte chico de varias personas se mantiene
+        online.
+      </p>
+    </header>
 
-    <div class='space-y-8 text-zinc-300 leading-relaxed'>
-      <section class='space-y-3'>
-        <h2 class='text-lg font-semibold text-zinc-200'>Qué se paga</h2>
-        <p>
-          El proyecto tiene un costo de infraestructura de aproximadamente USD {MONTHLY_COST_USD}{
-            ' '
+    <div class='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+      <section class={CARD}>
+        <h2 class='mb-3 text-lg font-semibold text-zinc-200'>Qué se paga</h2>
+        <p class='text-5xl font-extrabold text-foreground'>
+          USD {MONTHLY_COST_USD}
+          <span class='text-sm font-medium text-foreground-muted'>/ mes aprox.</span>
+        </p>
+        <ul class='my-4 flex flex-wrap gap-2'>
+          {
+            COSTS.map((cost) => (
+              <li class='rounded-full border border-zinc-700 px-3 py-1 text-xs text-zinc-300'>
+                {cost}
+              </li>
+            ))
           }
-          mensuales, que incluye servidor, base de datos, almacenamiento de los PDF y dominio. Hasta ahora
-          estos gastos los cubre personalmente quien mantiene el proyecto. Una colaboración pequeña y
-          regular de varias personas sería suficiente para cubrirlos y garantizar que el proyecto pueda
-          seguir funcionando.
+        </ul>
+        <p class='text-sm text-foreground-muted'>
+          Hasta ahora lo cubre personalmente quien mantiene el proyecto.
         </p>
       </section>
 
-      <section class='space-y-4'>
-        <h2 class='text-lg font-semibold text-zinc-200'>Cómo colaborar</h2>
+      <section class={CARD}>
+        <h2 class='mb-3 text-lg font-semibold text-zinc-200'>Aportá</h2>
         <SupportOptions />
       </section>
     </div>
+
+    <section class={`${CARD} mt-4`}>
+      <h2 class='mb-3 text-lg font-semibold text-zinc-200'>También podés ayudar sin plata</h2>
+      <ContributeWays />
+    </section>
   </div>
 </Layout>

@@ -41,7 +41,6 @@ export type PropsFilterBar = {
   applied: AppliedFilters;
   commitFilter: <K extends keyof DraftFilters>(key: K, value: DraftFilters[K]) => void;
   setSearch: (search: string) => void;
-  clearAll: () => void;
   options: FilterOptions;
   scopeError: string | null;
 };

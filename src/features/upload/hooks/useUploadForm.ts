@@ -8,6 +8,7 @@ import type { UploadFormState, UploadFormErrors } from '../types/form';
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
 const INITIAL_STATE: UploadFormState = {
+  facultyId: '',
   careerId: '',
   planId: '',
   subjectId: '',
@@ -75,7 +76,7 @@ async function imagesToPdf(imageFiles: File[]): Promise<File> {
   return new File([blob], 'imagenes.pdf', { type: 'application/pdf' });
 }
 
-type InitialValues = Partial<Omit<UploadFormState, 'file' | 'imageFiles'>>;
+export type InitialValues = Partial<Omit<UploadFormState, 'file' | 'imageFiles'>>;
 
 type DuplicateWarning = {
   hasSimilar: boolean;
@@ -99,6 +100,7 @@ export function useUploadForm(initialValues?: InitialValues) {
 
   const validate = (): boolean => {
     const newErrors: UploadFormErrors = {};
+    if (!formData.facultyId) newErrors.facultyId = 'Seleccioná una facultad';
     if (!formData.careerId) newErrors.careerId = 'Seleccioná una carrera';
     if (!formData.subjectId) newErrors.subjectId = 'Seleccioná una materia';
     if (formData.type === 'resumen' && !formData.title)
@@ -164,7 +166,8 @@ export function useUploadForm(initialValues?: InitialValues) {
 
       setShowSuccess(true);
       trackEvent('resource_upload', { subject_id: formData.subjectId, type: formData.type });
-      setFormData(INITIAL_STATE);
+      // La facultad se conserva: el próximo recurso suele ser de la misma.
+      setFormData((prev) => ({ ...INITIAL_STATE, facultyId: prev.facultyId }));
       setDuplicateWarning(null);
       setDuplicateConfirmed(false);
     } catch (err) {
@@ -192,6 +195,8 @@ export function useUploadForm(initialValues?: InitialValues) {
           subtype: formData.subtype || undefined,
           examYear: Number(formData.examYear),
           examMonth: Number(formData.examMonth),
+          examDay:
+            formData.type === 'final' && formData.examDay ? Number(formData.examDay) : undefined,
           topic: formData.topic && formData.topic !== 'none' ? Number(formData.topic) : undefined,
         },
         token,
@@ -213,6 +218,21 @@ export function useUploadForm(initialValues?: InitialValues) {
     uploading,
     uploadError,
     duplicateWarning,
+    onFacultyChange: (v: string) => {
+      setFormData((prev) => ({ ...prev, facultyId: v, careerId: '', planId: '', subjectId: '' }));
+      setErrors((prev) => ({
+        ...prev,
+        facultyId: undefined,
+        careerId: undefined,
+        planId: undefined,
+        subjectId: undefined,
+      }));
+    },
+    // Completa la facultad actual solo si no hay una elegida (borrador o elección
+    // previa). No limpia la carrera: puede venir de los query params.
+    preselectFaculty: (v: string) => {
+      setFormData((prev) => (prev.facultyId ? prev : { ...prev, facultyId: v }));
+    },
     onCareerChange: (v: string) => {
       setFormData((prev) => ({ ...prev, careerId: v, planId: '', subjectId: '' }));
       setErrors((prev) => ({

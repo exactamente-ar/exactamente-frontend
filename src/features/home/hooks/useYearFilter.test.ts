@@ -31,6 +31,7 @@ const subject = (id: string, year: number, careerId = 'c1', planId = 'p1'): Subj
       year,
       quadmester: 1,
       careerName: careerId,
+      facultyId: 'exactas',
       facultyName: 'Exactas',
       universityName: 'UNICEN',
     },

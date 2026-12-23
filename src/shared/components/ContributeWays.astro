@@ -1,0 +1,47 @@
+---
+import { SITE_ORIGIN } from '@/shared/constants/site';
+
+const shareText = `Parciales, finales y resúmenes por materia: ${SITE_ORIGIN}`;
+
+const WAYS = [
+  {
+    title: 'Subí un recurso',
+    detail: 'Parciales, finales o resúmenes',
+    href: '/upload',
+    external: false,
+  },
+  {
+    title: 'Compartilo',
+    detail: 'Pasale el link a tu comisión',
+    href: `https://wa.me/?text=${encodeURIComponent(shareText)}`,
+    external: true,
+  },
+  {
+    title: 'Sumate al código',
+    detail: 'El proyecto está en GitHub',
+    href: 'https://github.com/exactamente-ar',
+    external: true,
+  },
+];
+---
+
+<ul class='divide-y divide-zinc-800 border-t border-zinc-800'>
+  {
+    WAYS.map((way) => (
+      <li>
+        <a
+          href={way.href}
+          target={way.external ? '_blank' : undefined}
+          rel={way.external ? 'noopener noreferrer' : undefined}
+          class='flex min-h-11 items-center justify-between gap-3 py-3 text-foreground transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-white'
+        >
+          <span>
+            <span class='block text-sm font-semibold'>{way.title}</span>
+            <span class='block text-[13px] text-foreground-muted'>{way.detail}</span>
+          </span>
+          <span aria-hidden='true'>→</span>
+        </a>
+      </li>
+    ))
+  }
+</ul>

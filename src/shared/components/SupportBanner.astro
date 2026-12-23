@@ -32,28 +32,31 @@
   import { shouldShowSupportBanner } from '@/shared/lib/supportBanner';
   import { SUPPORT_BANNER_DEADLINE, SUPPORT_BANNER_DISMISS_KEY } from '@/shared/constants/support';
 
-  const banner = document.getElementById('support-banner');
-  const dismiss = document.getElementById('support-banner-dismiss');
+  // ClientRouter replaces the banner on each navigation: wire up the new one.
+  document.addEventListener('astro:page-load', () => {
+    const banner = document.getElementById('support-banner');
+    const dismiss = document.getElementById('support-banner-dismiss');
 
-  if (banner && dismiss) {
-    let dismissedAt: string | null = null;
-    try {
-      dismissedAt = localStorage.getItem(SUPPORT_BANNER_DISMISS_KEY);
-    } catch {
-      // localStorage puede tirar en modo privado: se trata como "no descartado".
-    }
-
-    if (shouldShowSupportBanner({ deadline: SUPPORT_BANNER_DEADLINE, dismissedAt })) {
-      banner.hidden = false;
-    }
-
-    dismiss.addEventListener('click', () => {
-      banner.hidden = true;
+    if (banner && dismiss) {
+      let dismissedAt: string | null = null;
       try {
-        localStorage.setItem(SUPPORT_BANNER_DISMISS_KEY, new Date().toISOString());
+        dismissedAt = localStorage.getItem(SUPPORT_BANNER_DISMISS_KEY);
       } catch {
-        // Si no se puede persistir, al menos queda cerrado en esta sesión.
+        // localStorage puede tirar en modo privado: se trata como "no descartado".
       }
-    });
-  }
+
+      if (shouldShowSupportBanner({ deadline: SUPPORT_BANNER_DEADLINE, dismissedAt })) {
+        banner.hidden = false;
+      }
+
+      dismiss.addEventListener('click', () => {
+        banner.hidden = true;
+        try {
+          localStorage.setItem(SUPPORT_BANNER_DISMISS_KEY, new Date().toISOString());
+        } catch {
+          // Si no se puede persistir, al menos queda cerrado en esta sesión.
+        }
+      });
+    }
+  });
 </script>
