@@ -98,3 +98,18 @@ describe('CardSubject — ingreso', () => {
     expect(screen.queryByText(/Cuatrimestre/)).toBeNull();
   });
 });
+
+describe('CardSubject — resource types', () => {
+  it('has no finals on an ingreso subject', () => {
+    renderCard([career({ year: 0, quadmester: null })], '');
+
+    expect(screen.getByText('Parciales')).toBeTruthy();
+    expect(screen.queryByText('Finales')).toBeNull();
+  });
+
+  it('keeps finals on every other subject', () => {
+    renderCard([career()], '');
+
+    expect(screen.getByText('Finales')).toBeTruthy();
+  });
+});

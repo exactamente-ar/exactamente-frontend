@@ -11,11 +11,12 @@ const { universities } = Astro.props;
 const plural = (count: number, singular: string, pluralForm: string) =>
   `${count} ${count === 1 ? singular : pluralForm}`;
 
-const countsLabel = ({ resumen, parcial, final }: ResourceCounts) =>
+const countsLabel = ({ resumen, parcial, final }: ResourceCounts, year: number) =>
   [
     plural(resumen, 'resumen', 'resúmenes'),
     plural(parcial, 'parcial', 'parciales'),
-    plural(final, 'final', 'finales'),
+    // Ingreso subjects have no finals.
+    ...(year === INGRESO_YEAR ? [] : [plural(final, 'final', 'finales')]),
   ].join(' · ');
 ---
 
@@ -47,7 +48,7 @@ const countsLabel = ({ resumen, parcial, final }: ResourceCounts) =>
                             >
                               <span class='font-medium text-zinc-200'>{subject.title}</span>
                               <span class='text-xs text-zinc-500'>
-                                {countsLabel(subject.resourceCounts)}
+                                {countsLabel(subject.resourceCounts, year.year)}
                               </span>
                             </a>
                           </li>

@@ -188,15 +188,17 @@ function Card({
               activeClass='bg-gradient-to-br from-blue-500/50 to-blue-600/10 border border-blue-500/40 hover:border-blue-400/60 text-blue-200 hover:text-blue-100'
               activeIconClass='fill-blue-200'
             />
-            <ResourceButton
-              resourceUrl={`./${id}/finales${resourceSuffix}`}
-              uploadUrl={`${uploadBase}&type=final`}
-              count={resourceCounts.final}
-              label='Finales'
-              Icon={IconUniversity}
-              activeClass='bg-gradient-to-br from-purple-500/50 to-purple-600/10 border border-purple-500/40 hover:border-purple-400/60 text-purple-200 hover:text-purple-100'
-              activeIconClass='fill-purple-200'
-            />
+            {displayYear !== INGRESO_YEAR && (
+              <ResourceButton
+                resourceUrl={`./${id}/finales${resourceSuffix}`}
+                uploadUrl={`${uploadBase}&type=final`}
+                count={resourceCounts.final}
+                label='Finales'
+                Icon={IconUniversity}
+                activeClass='bg-gradient-to-br from-purple-500/50 to-purple-600/10 border border-purple-500/40 hover:border-purple-400/60 text-purple-200 hover:text-purple-100'
+                activeIconClass='fill-purple-200'
+              />
+            )}
             {/* 
             <ContainerLink
               url={urlMoodle}

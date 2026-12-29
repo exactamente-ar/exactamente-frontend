@@ -78,6 +78,13 @@ function UploadSectionInner() {
     onInvalidCareer: () => onCareerChange(''),
   });
 
+  // Ingreso subjects only take summaries and midterms. A link or a draft can
+  // still ask for a final.
+  const isIngreso = subjects.some((s) => s.value === formData.subjectId && s.isIngreso);
+  useEffect(() => {
+    if (isIngreso && formData.type === 'final') onTypeChange('resumen');
+  }, [isIngreso, formData.type]);
+
   return (
     <>
       <SuccessModal showSuccess={showSuccess} closeSuccess={closeSuccess} />
@@ -89,7 +96,7 @@ function UploadSectionInner() {
           careers={careers}
           plans={plans}
           subjects={subjects}
-          tiposRecurso={tiposRecurso}
+          tiposRecurso={isIngreso ? tiposRecurso.filter((t) => t.value !== 'final') : tiposRecurso}
           uploading={uploading}
           uploadError={uploadError}
           duplicateWarning={duplicateWarning}

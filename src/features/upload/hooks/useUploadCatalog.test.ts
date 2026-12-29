@@ -190,7 +190,9 @@ describe('useUploadCatalog — cascada facultad → carrera → plan → materia
     );
 
     await waitFor(() =>
-      expect(result.current.subjects).toEqual([{ value: 's-viejo', label: 'Materia s-viejo' }]),
+      expect(result.current.subjects).toEqual([
+        { value: 's-viejo', label: 'Materia s-viejo', isIngreso: false },
+      ]),
     );
     expect(mockGetSubjects).toHaveBeenCalledWith({ careerId: 'sistemas' });
   });
