@@ -49,7 +49,7 @@ function applyCascade<K extends keyof DraftFilters>(
 
 /** Only a non-negative integer is a year; anything else means every year. */
 function parseYear(raw: string | null): number | null {
-  if (!raw) return null;
+  if (!raw?.trim()) return null;
   const year = Number(raw);
   return Number.isInteger(year) && year >= 0 ? year : null;
 }
@@ -101,7 +101,8 @@ export function readInitialFilters(
     const planId = careerId ? (params.get('plan') ?? '') : '';
     const year = careerId ? parseYear(params.get('year')) : null;
     const rawQuadmester = careerId ? Number(params.get('quadmester') ?? 0) : 0;
-    const quadmester = Number.isFinite(rawQuadmester) ? rawQuadmester : 0;
+    // Same exclusion as in the controls: ingreso has no quadmester.
+    const quadmester = year !== INGRESO_YEAR && Number.isFinite(rawQuadmester) ? rawQuadmester : 0;
     return {
       applied: { universityId, facultyId, careerId, planId, year, quadmester, search },
       urlHadUniversity: true,

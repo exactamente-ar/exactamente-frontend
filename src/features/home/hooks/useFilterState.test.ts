@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { buildFilterSearchParams, readInitialFilters, useFilterState } from './useFilterState';
 import type { AppliedFilters } from '@/features/home/types/filter';
 import { readStoredCareer, writeStoredCareer } from '@/features/home/utils/storedCareer';
+import { YEARS_FILTER } from '@/features/home/constants/filter';
 import { STORED_FACULTY_KEY } from '@/features/home/utils/storedFaculty';
 
 function setUrl(search: string) {
@@ -100,9 +101,18 @@ describe('ingreso year filter', () => {
     expect(readInitialFilters(null).applied.year).toBe(0);
   });
 
-  it.each(['', 'year=', 'year=abc', 'year=-1'])('reads "%s" as every year', (year) => {
+  it.each(['', 'year=', 'year=%20', 'year=abc', 'year=-1'])('reads "%s" as every year', (year) => {
     setUrl(`?university=u&faculty=f&career=c&${year}`);
     expect(readInitialFilters(null).applied.year).toBeNull();
+  });
+
+  it('drops the quadmester of a URL that asks for ingreso', () => {
+    setUrl('?university=u&faculty=f&career=c&year=0&quadmester=2');
+    expect(readInitialFilters(null).applied).toMatchObject({ year: 0, quadmester: 0 });
+  });
+
+  it('offers ingreso before a career is chosen', () => {
+    expect(YEARS_FILTER).toContainEqual({ label: 'Ingreso', value: 0 });
   });
 
   // Ingreso subjects have no quadmester: both filters at once would match nothing.

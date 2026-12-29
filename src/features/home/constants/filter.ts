@@ -1,3 +1,5 @@
+import { INGRESO_LABEL, INGRESO_YEAR } from '@/shared/utils/ingreso';
+
 /** Match against API `shortName` (case-insensitive) to set default scope. */
 export const DEFAULT_UNIVERSITY_SHORT = 'UNICEN';
 export const DEFAULT_FACULTY_SHORT = 'EXACTAS';
@@ -21,6 +23,7 @@ export const INITIAL_FILTERS = {
 
 export const YEARS_FILTER = [
   { label: 'Todos', value: null },
+  { label: INGRESO_LABEL, value: INGRESO_YEAR },
   { label: '1º', value: 1 },
   { label: '2º', value: 2 },
   { label: '3º', value: 3 },
