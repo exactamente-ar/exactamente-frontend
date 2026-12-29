@@ -18,7 +18,7 @@ function hasActiveFilters(applied: AppliedFilters): boolean {
   return Boolean(
     applied.careerId ||
     applied.planId ||
-    applied.year !== 0 ||
+    applied.year !== null ||
     applied.quadmester !== 0 ||
     applied.search,
   );

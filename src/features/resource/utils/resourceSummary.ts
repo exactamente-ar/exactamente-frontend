@@ -1,3 +1,4 @@
+import { INGRESO_LABEL, INGRESO_YEAR } from '@/shared/utils/ingreso';
 import type { Subject, SubjectCareer } from '@/features/home/types/subjects';
 import type { ResourceFetch, StringResource } from '@/features/resource/types/resource';
 
@@ -47,6 +48,7 @@ export function formatCareers(careers: SubjectCareer[]): string | null {
 
 /** Año y cuatrimestre de cursada, o `null` si el año no es válido. */
 export function formatCursada(year: number, quadmester: number | null): string | null {
+  if (year === INGRESO_YEAR) return INGRESO_LABEL.toLowerCase();
   if (!Number.isInteger(year) || year < 1) return null;
   const yearText = `${year}.º año`;
   return quadmester === 1 || quadmester === 2

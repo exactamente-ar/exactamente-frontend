@@ -1,3 +1,4 @@
+import { INGRESO_LABEL, INGRESO_YEAR } from '@/shared/utils/ingreso';
 import type { Subject } from '@/features/home/types/subjects';
 
 interface Props {
@@ -17,11 +18,18 @@ export default function InfoSubjectSelect({ subjectCurrent, correlatives, subjec
             <strong>Nombre:</strong> {subjectCurrent?.title}
           </p>
           <p className='text-gray-300 mb-2'>
-            <strong>Año:</strong> {subjectCurrent?.year}°
+            <strong>Año:</strong>{' '}
+            {subjectCurrent?.year === INGRESO_YEAR ? (
+              <span>{INGRESO_LABEL}</span>
+            ) : (
+              `${subjectCurrent?.year ?? ''}°`
+            )}
           </p>
-          <p className='text-gray-300 mb-2'>
-            <strong>Cuatrimestre:</strong> {subjectCurrent?.quadmester}°
-          </p>
+          {subjectCurrent?.quadmester && (
+            <p className='text-gray-300 mb-2'>
+              <strong>Cuatrimestre:</strong> {subjectCurrent.quadmester}°
+            </p>
+          )}
         </div>
         <div>
           <h4 className='text-yellow-300 font-semibold mb-2'>Correlativas</h4>

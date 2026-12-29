@@ -84,7 +84,7 @@ describe('getCareerYears', () => {
 describe('buildYearOptions', () => {
   it('arranca con "Todos" y sigue con cada año', () => {
     expect(buildYearOptions([1, 2, 4])).toEqual([
-      { label: 'Todos', value: 0 },
+      { label: 'Todos', value: null },
       { label: '1º', value: 1 },
       { label: '2º', value: 2 },
       { label: '4º', value: 4 },
@@ -92,6 +92,14 @@ describe('buildYearOptions', () => {
   });
 
   it('sin años queda solo "Todos"', () => {
-    expect(buildYearOptions([])).toEqual([{ label: 'Todos', value: 0 }]);
+    expect(buildYearOptions([])).toEqual([{ label: 'Todos', value: null }]);
+  });
+
+  it('offers ingreso apart from "Todos"', () => {
+    expect(buildYearOptions([0, 1])).toEqual([
+      { label: 'Todos', value: null },
+      { label: 'Ingreso', value: 0 },
+      { label: '1º', value: 1 },
+    ]);
   });
 });

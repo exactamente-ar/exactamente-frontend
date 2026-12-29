@@ -1,3 +1,4 @@
+import { INGRESO_LABEL, INGRESO_YEAR } from '@/shared/utils/ingreso';
 import { memo } from 'react';
 import IconOpenBook from '@/shared/components/icons/react/IconOpenBook';
 import IconUniversity from '@/shared/components/icons/react/IconUniversity';
@@ -148,7 +149,7 @@ function Card({
                 ·
               </span>
             )}
-            {displayQuadmester && (
+            {displayYear !== INGRESO_YEAR && displayQuadmester && (
               <>
                 <span>{displayQuadmester}º Cuatrimestre</span>
                 <span aria-hidden='true' className='text-zinc-600'>
@@ -156,7 +157,7 @@ function Card({
                 </span>
               </>
             )}
-            <span>{displayYear}º Año</span>
+            <span>{displayYear === INGRESO_YEAR ? INGRESO_LABEL : `${displayYear}º Año`}</span>
           </div>
         </div>
       </div>

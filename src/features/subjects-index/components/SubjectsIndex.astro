@@ -1,4 +1,5 @@
 ---
+import { INGRESO_LABEL, INGRESO_YEAR } from '@/shared/utils/ingreso';
 import type { ResourceCounts } from '@/features/home/types/subjects';
 import type { IndexUniversity } from '@/features/subjects-index/types/subjectsIndex';
 
@@ -35,7 +36,7 @@ const countsLabel = ({ resumen, parcial, final }: ResourceCounts) =>
                   {career.years.map((year) => (
                     <div class='space-y-2'>
                       <h5 class='text-sm uppercase tracking-widest text-zinc-500'>
-                        {year.year}.º año
+                        {year.year === INGRESO_YEAR ? INGRESO_LABEL : `${year.year}.º año`}
                       </h5>
                       <ul class='grid gap-2 sm:grid-cols-2'>
                         {year.subjects.map((subject) => (

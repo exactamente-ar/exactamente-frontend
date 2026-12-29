@@ -18,7 +18,7 @@ const APPLIED: AppliedFilters = {
   facultyId: 'f1',
   careerId: 'c1',
   planId: '',
-  year: 0,
+  year: null,
   quadmester: 0,
   search: '',
 };

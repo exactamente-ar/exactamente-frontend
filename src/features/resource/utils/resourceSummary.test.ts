@@ -97,8 +97,12 @@ describe('formatCursada', () => {
     expect(formatCursada(1, 0)).toBe('1.º año');
   });
 
+  it('calls year 0 ingreso', () => {
+    expect(formatCursada(0, null)).toBe('ingreso');
+  });
+
   it('devuelve null si el año no es válido', () => {
-    expect(formatCursada(0, 1)).toBeNull();
+    expect(formatCursada(-1, 1)).toBeNull();
     expect(formatCursada(Number.NaN, 1)).toBeNull();
   });
 });
@@ -160,7 +164,7 @@ describe('buildResourcesSummary', () => {
 
   it('omite lo que no se conoce: sin carreras, sin año válido y sin años de examen', () => {
     const lines = buildResourcesSummary({
-      subject: subject({ careers: [], year: 0 }),
+      subject: subject({ careers: [], year: Number.NaN }),
       type: 'Resumenes',
       resources: [resource({ type: 'resumen', examYear: null })],
     });
@@ -183,7 +187,7 @@ describe('buildResourcesSummary', () => {
 
   it('no inventa la cantidad si no se pudo obtener', () => {
     const lines = buildResourcesSummary({
-      subject: subject({ careers: [], year: 0 }),
+      subject: subject({ careers: [], year: Number.NaN }),
       type: 'Finales',
       resources: null,
     });

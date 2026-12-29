@@ -16,7 +16,8 @@ export type DraftFilters = {
   facultyId: string;
   careerId: string;
   planId: string;
-  year: number;
+  /** `null` = every year; 0 = ingreso. */
+  year: number | null;
   quadmester: number;
 };
 

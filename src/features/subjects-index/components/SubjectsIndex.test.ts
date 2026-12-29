@@ -51,6 +51,19 @@ describe('SubjectsIndex.astro', () => {
     expect(html).toContain('1.º año');
   });
 
+  it('titles year 0 "Ingreso"', async () => {
+    const [university] = universities;
+    const [faculty] = university.faculties;
+    const [career] = faculty.careers;
+    const ingreso = { ...career, years: [{ ...career.years[0], year: 0 }] };
+    const html = await render({
+      universities: [{ ...university, faculties: [{ ...faculty, careers: [ingreso] }] }],
+    });
+
+    expect(html).toContain('Ingreso');
+    expect(html).not.toContain('0.º año');
+  });
+
   it('enlaza cada materia con un link plano y absoluto a sus resúmenes', async () => {
     const html = await render({ universities });
 

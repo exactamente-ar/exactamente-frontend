@@ -12,7 +12,7 @@ export type YearFilterScope = {
   facultyId: string;
   careerId: string;
   planId: string;
-  year: number;
+  year: number | null;
 };
 
 /**
@@ -59,7 +59,7 @@ export const useYearFilter = (
   }, [careerSubjects, careerId, planId]);
 
   useEffect(() => {
-    if (years && year !== 0 && !years.includes(year)) resetYear();
+    if (years && year !== null && !years.includes(year)) resetYear();
   }, [years, year, resetYear]);
 
   return useMemo(() => (years ? buildYearOptions(years) : YEARS_FILTER), [years]);

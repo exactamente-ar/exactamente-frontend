@@ -45,7 +45,7 @@ const scope = (overrides: Partial<YearFilterScope> = {}): YearFilterScope => ({
   facultyId: 'f1',
   careerId: 'c1',
   planId: '',
-  year: 0,
+  year: null,
   ...overrides,
 });
 
@@ -68,7 +68,7 @@ describe('useYearFilter', () => {
 
     const { result } = renderHook(() => useYearFilter(scope(), true, resetYear));
 
-    await waitFor(() => expect(result.current.map((o) => o.value)).toEqual([0, 1, 2, 3]));
+    await waitFor(() => expect(result.current.map((o) => o.value)).toEqual([null, 1, 2, 3]));
     expect(mockGetSubjects).toHaveBeenCalledWith({ facultyId: 'f1', careerId: 'c1' });
   });
 

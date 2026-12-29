@@ -11,7 +11,7 @@ const APPLIED: AppliedFilters = {
   facultyId: 'f1',
   careerId: '',
   planId: '',
-  year: 0,
+  year: null,
   quadmester: 0,
   search: '',
 };
@@ -22,7 +22,7 @@ const OPTIONS: FilterOptions = {
   careers: [{ id: 'c1', label: 'Ing. en Sistemas' }],
   plans: [],
   years: [
-    { label: 'Todos', value: 0 },
+    { label: 'Todos', value: null },
     { label: '1º', value: 1 },
   ],
   loadingUniversities: false,
@@ -42,18 +42,6 @@ function renderBar(props: Partial<ComponentProps<typeof FilterBar>> = {}) {
   return handlers;
 }
 
-describe('FilterBar — focus', () => {
-  it('year and quadmester chips show a visible keyboard focus ring', () => {
-    renderBar();
-
-    const chips = screen.getAllByRole('button', { name: /^(Todos|1º|2º)$/ });
-    expect(chips.length).toBeGreaterThan(0);
-    for (const chip of chips) {
-      expect(chip).toHaveClass('focus-visible:outline-2', 'focus-visible:outline-white');
-    }
-  });
-});
-
 describe('FilterBar — search', () => {
   it('labels the search with what can be found, as a search landmark', () => {
     renderBar();
@@ -71,36 +59,6 @@ describe('FilterBar — search', () => {
     await user.type(screen.getByRole('textbox', { name: /Buscá parciales/ }), 'a');
 
     expect(setSearch).toHaveBeenCalledWith('a');
-  });
-});
-
-describe('FilterBar — chips', () => {
-  it('marks the selected year chip as pressed, filled; the rest are outlined', () => {
-    renderBar({ applied: { ...APPLIED, year: 1 } });
-
-    const [year] = screen.getAllByRole('button', { name: '1º' });
-    const [all] = screen.getAllByRole('button', { name: 'Todos' });
-    expect(year).toHaveAttribute('aria-pressed', 'true');
-    expect(year).toHaveClass('bg-zinc-700', 'text-white');
-    expect(all).toHaveAttribute('aria-pressed', 'false');
-    expect(all).toHaveClass('border', 'bg-transparent');
-  });
-
-  it('chips are at least 44px tall on touch screens', () => {
-    renderBar();
-
-    for (const chip of screen.getAllByRole('button', { name: /^(Todos|1º|2º)$/ })) {
-      expect(chip).toHaveClass('min-h-11');
-    }
-  });
-
-  it('commits the chosen year', async () => {
-    const user = userEvent.setup();
-    const { commitFilter } = renderBar();
-
-    await user.click(screen.getAllByRole('button', { name: '1º' })[0]);
-
-    expect(commitFilter).toHaveBeenCalledWith('year', 1);
   });
 });
 
@@ -247,5 +205,81 @@ describe('FilterBar — "all" options', () => {
     await user.click(options[0]);
 
     expect(commitFilter).toHaveBeenCalledWith('planId', ALL_PLANS);
+  });
+});
+
+describe('FilterBar — year and quadmester selects', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    Element.prototype.scrollIntoView = () => {};
+  });
+
+  const YEARS: FilterOptions['years'] = [
+    { label: 'Todos', value: null },
+    { label: 'Ingreso', value: 0 },
+    { label: '1º', value: 1 },
+  ];
+
+  it('shows the applied year and quadmester, "Todos" when there is none', () => {
+    renderBar({ options: { ...OPTIONS, years: YEARS } });
+
+    expect(screen.getByRole('combobox', { name: 'Año' })).toHaveTextContent('Todos');
+    expect(screen.getByRole('combobox', { name: 'Cuatrimestre' })).toHaveTextContent('Todos');
+  });
+
+  it('shows "Ingreso" when year 0 is applied', () => {
+    renderBar({ applied: { ...APPLIED, year: 0 }, options: { ...OPTIONS, years: YEARS } });
+
+    expect(screen.getByRole('combobox', { name: 'Año' })).toHaveTextContent('Ingreso');
+  });
+
+  it.each([
+    ['Todos', null],
+    ['Ingreso', 0],
+    ['1º', 1],
+  ])('commits the year chosen as "%s"', async (option, year) => {
+    const user = userEvent.setup();
+    const { commitFilter } = renderBar({ options: { ...OPTIONS, years: YEARS } });
+
+    await user.click(screen.getByRole('combobox', { name: 'Año' }));
+    await user.click(screen.getByRole('option', { name: option }));
+
+    expect(commitFilter).toHaveBeenCalledWith('year', year);
+  });
+
+  it('commits the chosen quadmester as a number', async () => {
+    const user = userEvent.setup();
+    const { commitFilter } = renderBar();
+
+    await user.click(screen.getByRole('combobox', { name: 'Cuatrimestre' }));
+    await user.click(screen.getByRole('option', { name: '2º' }));
+
+    expect(commitFilter).toHaveBeenCalledWith('quadmester', 2);
+  });
+
+  it('disables both without a faculty', () => {
+    renderBar({ applied: { ...APPLIED, facultyId: '' } });
+
+    expect(screen.getByRole('combobox', { name: 'Año' })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Cuatrimestre' })).toBeDisabled();
+  });
+});
+
+describe('FilterBar — short selects', () => {
+  it('sizes plan, year and quadmester to their content, career keeps its width', () => {
+    renderBar();
+
+    for (const name of ['Plan', 'Año', 'Cuatrimestre']) {
+      // No minimum at all: a floor leaves short values with a wider gap before the arrow.
+      expect(screen.getByRole('combobox', { name }).className).not.toMatch(/\bmin-w-/);
+    }
+    expect(screen.getByRole('combobox', { name: 'Carrera' })).toHaveClass('min-w-[10rem]');
   });
 });

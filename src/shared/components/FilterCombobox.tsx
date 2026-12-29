@@ -25,6 +25,8 @@ interface FilterComboboxProps {
   label?: string;
   /** Extra context for screen readers, e.g. why the select is disabled. */
   description?: string;
+  /** For short values (plan, year, term): a pill as wide as its content. */
+  compact?: boolean;
 }
 
 const FilterCombobox: React.FC<FilterComboboxProps> = ({
@@ -37,6 +39,7 @@ const FilterCombobox: React.FC<FilterComboboxProps> = ({
   variant = 'default',
   label,
   description,
+  compact = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const descriptionId = useId();
@@ -50,7 +53,9 @@ const FilterCombobox: React.FC<FilterComboboxProps> = ({
 
   const triggerClassName = isPill
     ? cn(
-        'flex items-center justify-between gap-2 px-4 min-h-11 md:min-h-10 text-sm rounded-full border transition-colors min-w-[10rem] max-w-[min(100vw-3rem,20rem)] h-auto font-medium cursor-pointer',
+        'flex items-center justify-between gap-2 px-4 min-h-11 md:min-h-10 text-sm rounded-full border transition-colors max-w-[min(100vw-3rem,20rem)] h-auto font-medium cursor-pointer',
+        // Compact pills take their text's width, so the gap to the arrow is the same in all.
+        !compact && 'min-w-[10rem]',
         hasSelection
           ? 'bg-zinc-700 border-zinc-600 text-white hover:bg-zinc-600 hover:text-white'
           : 'bg-transparent border-zinc-600 text-zinc-400 hover:border-zinc-500 hover:bg-zinc-700/40 hover:text-zinc-300',
@@ -100,7 +105,7 @@ const FilterCombobox: React.FC<FilterComboboxProps> = ({
             isForm
               ? 'bg-zinc-900 rounded-xl w-[var(--radix-popover-trigger-width)]'
               : 'bg-zinc-800 rounded-lg',
-            isPill && 'w-[min(100vw-2rem,20rem)]',
+            isPill && (compact ? 'w-44' : 'w-[min(100vw-2rem,20rem)]'),
             !isPill && !isForm && 'w-full',
           )}
           align='start'

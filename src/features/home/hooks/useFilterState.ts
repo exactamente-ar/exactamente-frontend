@@ -1,3 +1,4 @@
+import { INGRESO_YEAR } from '@/shared/utils/ingreso';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   DraftFilters,
@@ -16,7 +17,7 @@ const EMPTY_DRAFT: DraftFilters = {
   facultyId: '',
   careerId: '',
   planId: '',
-  year: 0,
+  year: null,
   quadmester: 0,
 };
 
@@ -40,7 +41,17 @@ function applyCascade<K extends keyof DraftFilters>(
   for (const child of CASCADE_CHILDREN[key]) {
     (next as Record<string, unknown>)[child] = EMPTY_DRAFT[child];
   }
+  // Ingreso subjects have no quadmester, so the two filters exclude each other.
+  if (key === 'year' && value === INGRESO_YEAR) next.quadmester = 0;
+  if (key === 'quadmester' && value !== 0 && next.year === INGRESO_YEAR) next.year = null;
   return next;
+}
+
+/** Only a non-negative integer is a year; anything else means every year. */
+function parseYear(raw: string | null): number | null {
+  if (!raw) return null;
+  const year = Number(raw);
+  return Number.isInteger(year) && year >= 0 ? year : null;
 }
 
 export function buildFilterSearchParams(applied: AppliedFilters): URLSearchParams {
@@ -50,7 +61,7 @@ export function buildFilterSearchParams(applied: AppliedFilters): URLSearchParam
   if (applied.facultyId) params.set('faculty', applied.facultyId);
   if (applied.careerId) params.set('career', applied.careerId);
   if (applied.planId) params.set('plan', applied.planId);
-  if (applied.year) params.set('year', String(applied.year));
+  if (applied.year !== null) params.set('year', String(applied.year));
   if (applied.quadmester) params.set('quadmester', String(applied.quadmester));
   return params;
 }
@@ -88,8 +99,7 @@ export function readInitialFilters(
     const facultyId = universityId ? (params.get('faculty') ?? '') : '';
     const careerId = facultyId ? (params.get('career') ?? '') : '';
     const planId = careerId ? (params.get('plan') ?? '') : '';
-    const rawYear = careerId ? Number(params.get('year') ?? 0) : 0;
-    const year = Number.isFinite(rawYear) ? rawYear : 0;
+    const year = careerId ? parseYear(params.get('year')) : null;
     const rawQuadmester = careerId ? Number(params.get('quadmester') ?? 0) : 0;
     const quadmester = Number.isFinite(rawQuadmester) ? rawQuadmester : 0;
     return {
