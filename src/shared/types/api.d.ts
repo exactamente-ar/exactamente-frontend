@@ -645,7 +645,7 @@ export interface paths {
         get: operations["getApiV1AdminCareerPlansByIdSubjects"];
         /**
          * Asignar materias a un plan
-         * @description Crea o actualiza (`year`, `quadmester`) hasta 200 materias del plan en una sola operación atómica. No saca las que no vienen en `items`: para eso está el DELETE. Todas las materias tienen que existir y ser de la misma facultad que la carrera del plan (400 con los ids que fallan). Ojo: `GET /admin/career-plans/{id}/subjects` todavía devuelve el año y cuatrimestre propios de la materia, no los del plan.
+         * @description Crea o actualiza (`year`, `quadmester`) hasta 200 materias del plan en una sola operación atómica. No saca las que no vienen en `items`: para eso está el DELETE. Todas las materias tienen que existir y ser de la misma facultad que la carrera del plan (400 con los ids que fallan). El año 0 (ingreso) va solo, y siempre, en materias de ingreso, sin cuatrimestre. Ojo: `GET /admin/career-plans/{id}/subjects` todavía devuelve el año y cuatrimestre propios de la materia, no los del plan.
          */
         put: operations["putApiV1AdminCareerPlansByIdSubjects"];
         post?: never;
@@ -733,7 +733,10 @@ export interface paths {
         delete: operations["deleteApiV1AdminSubjectsById"];
         options?: never;
         head?: never;
-        /** Actualizar materia */
+        /**
+         * Actualizar materia
+         * @description Pasar `year` a 0 (ingreso) o salir de 0 actualiza también el año de la materia en todos sus planes. Una materia de ingreso no tiene cuatrimestre ni finales: con finales cargados, pasarla a 0 da 409.
+         */
         patch: operations["patchApiV1AdminSubjectsById"];
         trace?: never;
     };
@@ -766,7 +769,7 @@ export interface paths {
         };
         /**
          * Métricas del dashboard
-         * @description Una sola llamada devuelve todos los contadores. No hay endpoints por métrica.
+         * @description Una sola llamada devuelve todos los contadores. No hay endpoints por métrica. Con `facultyId`, los contadores de recursos, materias y carreras se limitan a esa facultad; `users`, `faculties`, `universities` y `byFaculty` siguen siendo globales.
          */
         get: operations["getApiV1AdminStats"];
         put?: never;
@@ -1007,7 +1010,7 @@ export interface components {
             urlMoodle: string;
             /** @description Puede ser cadena vacía, nunca null */
             urlPrograma: string;
-            /** @description Año de cursada en el plan */
+            /** @description Año de cursada en el plan; 0 = ingreso */
             year: number;
             /** @description 1, 2 o null = sin cuatrimestre fijo */
             quadmester: number | null;
@@ -1044,7 +1047,7 @@ export interface components {
             urlMoodle: string;
             /** @description Puede ser cadena vacía, nunca null */
             urlPrograma: string;
-            /** @description Año de cursada en el plan */
+            /** @description Año de cursada en el plan; 0 = ingreso */
             year: number;
             /** @description 1, 2 o null = sin cuatrimestre fijo */
             quadmester: number | null;
@@ -1066,7 +1069,7 @@ export interface components {
             urlMoodle: string;
             /** @description Puede ser cadena vacía, nunca null */
             urlPrograma: string;
-            /** @description Año de cursada en el plan */
+            /** @description Año de cursada en el plan; 0 = ingreso */
             year: number;
             /** @description 1, 2 o null = sin cuatrimestre fijo */
             quadmester: number | null;
@@ -1087,7 +1090,7 @@ export interface components {
             urlMoodle: string;
             /** @description Puede ser cadena vacía, nunca null */
             urlPrograma: string;
-            /** @description Año de cursada en el plan */
+            /** @description Año de cursada en el plan; 0 = ingreso */
             year: number;
             /** @description 1, 2 o null = sin cuatrimestre fijo */
             quadmester: number | null;
@@ -1105,6 +1108,7 @@ export interface components {
             description: string;
             urlMoodle: string | null;
             urlPrograma: string | null;
+            /** @description 0 = ingreso */
             year: number;
             /** @description 1, 2 o null = sin cuatrimestre fijo */
             quadmester: number | null;
@@ -1228,12 +1232,36 @@ export interface components {
                 subjectsWithoutResources: number;
             };
             counts: {
+                /** @description Total de usuarios. Siempre global: users no tiene facultad */
                 users: number;
+                /** @description Usuarios distintos que subieron al menos un recurso (respeta `facultyId`) */
+                contributors: number;
                 subjects: number;
                 careers: number;
                 faculties: number;
                 universities: number;
             };
+            /** @description Una fila por facultad, ordenada por publicados. Ignora `facultyId` */
+            byFaculty: components["schemas"]["FacultyStats"][];
+        };
+        FacultyStats: {
+            id: string;
+            name: string;
+            shortName: string | null;
+            logoUrl: string | null;
+            subjects: number;
+            /** @description Materias de la facultad con ≥1 recurso publicado */
+            subjectsWithResources: number;
+            careers: number;
+            resources: {
+                pending: number;
+                published: number;
+                rejected: number;
+            };
+            /** @description Suma histórica de descargas de sus recursos publicados */
+            downloads: number;
+            /** @description Usuarios distintos que subieron recursos */
+            contributors: number;
         };
         /** @enum {string} */
         StatsGranularity: "day" | "week";
@@ -4536,7 +4564,7 @@ export interface operations {
                         urlMoodle: string;
                         /** @description Puede ser cadena vacía, nunca null */
                         urlPrograma: string;
-                        /** @description Año de cursada en el plan */
+                        /** @description Año de cursada en el plan; 0 = ingreso */
                         year: number;
                         /** @description 1, 2 o null = sin cuatrimestre fijo */
                         quadmester: number | null;
@@ -4612,7 +4640,7 @@ export interface operations {
                         urlMoodle: string;
                         /** @description Puede ser cadena vacía, nunca null */
                         urlPrograma: string;
-                        /** @description Año de cursada en el plan */
+                        /** @description Año de cursada en el plan; 0 = ingreso */
                         year: number;
                         /** @description 1, 2 o null = sin cuatrimestre fijo */
                         quadmester: number | null;
@@ -4756,7 +4784,7 @@ export interface operations {
                         urlMoodle: string;
                         /** @description Puede ser cadena vacía, nunca null */
                         urlPrograma: string;
-                        /** @description Año de cursada en el plan */
+                        /** @description Año de cursada en el plan; 0 = ingreso */
                         year: number;
                         /** @description 1, 2 o null = sin cuatrimestre fijo */
                         quadmester: number | null;
@@ -4805,6 +4833,18 @@ export interface operations {
             };
             /** @description Recurso no encontrado */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
+                    };
+                };
+            };
+            /** @description Conflicto de estado */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4927,12 +4967,29 @@ export interface operations {
                             subjectsWithoutResources: number;
                         };
                         counts: {
+                            /** @description Total de usuarios. Siempre global: users no tiene facultad */
                             users: number;
+                            /** @description Usuarios distintos que subieron al menos un recurso (respeta `facultyId`) */
+                            contributors: number;
                             subjects: number;
                             careers: number;
                             faculties: number;
                             universities: number;
                         };
+                        /** @description Una fila por facultad, ordenada por publicados. Ignora `facultyId` */
+                        byFaculty: components["schemas"]["FacultyStats"][];
+                    };
+                };
+            };
+            /** @description Validación fallida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Mensaje descriptivo, apto para mostrar al usuario */
+                        error: string;
                     };
                 };
             };
