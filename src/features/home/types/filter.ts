@@ -53,5 +53,6 @@ export type PropsListOfSubjects = {
   hasMore: boolean;
   showMore: () => void;
   activeCareerId: string;
+  activePlanId: string;
   homeQuery: string;
 };

@@ -10,6 +10,7 @@ function ListOfSubjects({
   hasMore,
   showMore,
   activeCareerId,
+  activePlanId,
   homeQuery,
 }: PropsListOfSubjects) {
   // Same career the card displays: the active one, or the subject's first.
@@ -54,6 +55,7 @@ function ListOfSubjects({
               key={subject.id}
               {...subject}
               activeCareerId={activeCareerId}
+              activePlanId={activePlanId}
               homeQuery={homeQuery}
               planYears={planYears}
             />
