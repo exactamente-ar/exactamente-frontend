@@ -13,12 +13,18 @@ import ContainerSection from '@/shared/components/ContainerSection.astro';
 import ResourcesSummary from '@/features/resource/components/ResourcesSummary.astro';
 import { loadResourcesPage } from '@/features/resource/services/resourcesPage';
 import { getSubjectById } from '@/shared/services/api';
+import { INGRESO_YEAR } from '@/shared/utils/ingreso';
 
 const { id } = Astro.params;
 const subject = await getSubjectById(id as string);
 
 if (!subject) {
   return Astro.redirect('/');
+}
+
+// Ingreso subjects have no finals: nothing to list, and nothing to offer to upload.
+if (subject.year === INGRESO_YEAR) {
+  return Astro.redirect(`/${encodeURIComponent(subject.id)}/resumenes${Astro.url.search}`);
 }
 
 const page = await loadResourcesPage(subject, 'Finales', Astro.url.pathname);

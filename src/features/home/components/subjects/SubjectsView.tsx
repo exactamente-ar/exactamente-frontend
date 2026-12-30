@@ -46,7 +46,7 @@ function SubjectsView() {
     scopeReady,
   );
 
-  const resetYear = useCallback(() => commitFilter('year', 0), [commitFilter]);
+  const resetYear = useCallback(() => commitFilter('year', null), [commitFilter]);
   const yearOptions = useYearFilter({ facultyId, careerId, planId, year }, scopeReady, resetYear);
 
   // Pick the plan when none (or one the career no longer has, e.g. a stale

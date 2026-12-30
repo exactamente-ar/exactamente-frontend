@@ -1,7 +1,8 @@
+import { INGRESO_LABEL, INGRESO_YEAR } from '@/shared/utils/ingreso';
 import { ALL_PLANS } from '@/features/home/constants/filter';
 import type { Subject } from '@/features/home/types/subjects';
 
-export type YearOption = { label: string; value: number };
+export type YearOption = { label: string; value: number | null };
 
 /**
  * Años de cursada que tiene una carrera (o uno de sus planes), sacados de sus
@@ -22,5 +23,8 @@ export function getCareerYears(subjects: Subject[], careerId: string, planId: st
 }
 
 export function buildYearOptions(years: number[]): YearOption[] {
-  return [{ label: 'Todos', value: 0 }, ...years.map((y) => ({ label: `${y}º`, value: y }))];
+  return [
+    { label: 'Todos', value: null },
+    ...years.map((y) => ({ label: y === INGRESO_YEAR ? INGRESO_LABEL : `${y}º`, value: y })),
+  ];
 }

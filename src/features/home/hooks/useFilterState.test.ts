@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { buildFilterSearchParams, readInitialFilters, useFilterState } from './useFilterState';
 import type { AppliedFilters } from '@/features/home/types/filter';
 import { readStoredCareer, writeStoredCareer } from '@/features/home/utils/storedCareer';
+import { YEARS_FILTER } from '@/features/home/constants/filter';
 import { STORED_FACULTY_KEY } from '@/features/home/utils/storedFaculty';
 
 function setUrl(search: string) {
@@ -14,7 +15,7 @@ const EMPTY: AppliedFilters = {
   facultyId: '',
   careerId: '',
   planId: '',
-  year: 0,
+  year: null,
   quadmester: 0,
   search: '',
 };
@@ -91,6 +92,41 @@ describe('readInitialFilters — prioridad de origen', () => {
   });
 });
 
+describe('ingreso year filter', () => {
+  it('keeps year 0 in the URL and reads it back', () => {
+    const applied = { ...EMPTY, universityId: 'u', facultyId: 'f', careerId: 'c', year: 0 };
+    const qs = buildFilterSearchParams(applied).toString();
+    expect(qs).toContain('year=0');
+    setUrl(`?${qs}`);
+    expect(readInitialFilters(null).applied.year).toBe(0);
+  });
+
+  it.each(['', 'year=', 'year=%20', 'year=abc', 'year=-1'])('reads "%s" as every year', (year) => {
+    setUrl(`?university=u&faculty=f&career=c&${year}`);
+    expect(readInitialFilters(null).applied.year).toBeNull();
+  });
+
+  it('drops the quadmester of a URL that asks for ingreso', () => {
+    setUrl('?university=u&faculty=f&career=c&year=0&quadmester=2');
+    expect(readInitialFilters(null).applied).toMatchObject({ year: 0, quadmester: 0 });
+  });
+
+  it('offers ingreso before a career is chosen', () => {
+    expect(YEARS_FILTER).toContainEqual({ label: 'Ingreso', value: 0 });
+  });
+
+  // Ingreso subjects have no quadmester: both filters at once would match nothing.
+  it('clears the quadmester on picking ingreso, and ingreso on picking a quadmester', () => {
+    const { result } = renderHook(() => useFilterState(null));
+    act(() => result.current.commitFilter('quadmester', 2));
+    act(() => result.current.commitFilter('year', 0));
+    expect(result.current.applied).toMatchObject({ year: 0, quadmester: 0 });
+
+    act(() => result.current.commitFilter('quadmester', 1));
+    expect(result.current.applied).toMatchObject({ year: null, quadmester: 1 });
+  });
+});
+
 describe('buildFilterSearchParams', () => {
   it('solo serializa lo que tiene valor', () => {
     const qs = buildFilterSearchParams({
@@ -156,7 +192,7 @@ describe('useFilterState', () => {
     });
     expect(result.current.applied.facultyId).toBe('f2');
     expect(result.current.applied.careerId).toBe('');
-    expect(result.current.applied.year).toBe(0);
+    expect(result.current.applied.year).toBeNull();
   });
 
   it('clearAll conserva la facultad y limpia el resto', () => {

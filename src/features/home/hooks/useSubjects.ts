@@ -25,7 +25,7 @@ export const useSubjects = (appliedFilters: AppliedFilters, scopeReady: boolean)
     const params: Record<string, string> = {};
     if (appliedFilters.facultyId) params.facultyId = appliedFilters.facultyId;
     if (appliedFilters.careerId) params.careerId = appliedFilters.careerId;
-    if (appliedFilters.year !== 0) params.year = String(appliedFilters.year);
+    if (appliedFilters.year !== null) params.year = String(appliedFilters.year);
     if (appliedFilters.quadmester !== 0) params.quadmester = String(appliedFilters.quadmester);
     const q = appliedFilters.search?.trim();
     if (q) params.search = q;

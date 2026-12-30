@@ -14,6 +14,13 @@ describe('escapeXml', () => {
 });
 
 describe('buildSubjectsSitemap', () => {
+  it('leaves out the finals page of ingreso subjects', () => {
+    const pages = locs(buildSubjectsSitemap(SITE, [{ id: 's1', year: 0 }]));
+
+    expect(pages).toContain(`${SITE}/s1/parciales`);
+    expect(pages).not.toContain(`${SITE}/s1/finales`);
+  });
+
   it('arma un urlset válido con la declaración XML y el namespace de sitemaps', () => {
     const xml = buildSubjectsSitemap(SITE, []);
 

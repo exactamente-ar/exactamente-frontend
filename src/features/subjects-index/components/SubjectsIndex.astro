@@ -1,4 +1,5 @@
 ---
+import { INGRESO_LABEL, INGRESO_YEAR } from '@/shared/utils/ingreso';
 import type { ResourceCounts } from '@/features/home/types/subjects';
 import type { IndexUniversity } from '@/features/subjects-index/types/subjectsIndex';
 
@@ -10,11 +11,12 @@ const { universities } = Astro.props;
 const plural = (count: number, singular: string, pluralForm: string) =>
   `${count} ${count === 1 ? singular : pluralForm}`;
 
-const countsLabel = ({ resumen, parcial, final }: ResourceCounts) =>
+const countsLabel = ({ resumen, parcial, final }: ResourceCounts, year: number) =>
   [
     plural(resumen, 'resumen', 'resúmenes'),
     plural(parcial, 'parcial', 'parciales'),
-    plural(final, 'final', 'finales'),
+    // Ingreso subjects have no finals.
+    ...(year === INGRESO_YEAR ? [] : [plural(final, 'final', 'finales')]),
   ].join(' · ');
 ---
 
@@ -35,7 +37,7 @@ const countsLabel = ({ resumen, parcial, final }: ResourceCounts) =>
                   {career.years.map((year) => (
                     <div class='space-y-2'>
                       <h5 class='text-sm uppercase tracking-widest text-zinc-500'>
-                        {year.year}.º año
+                        {year.year === INGRESO_YEAR ? INGRESO_LABEL : `${year.year}.º año`}
                       </h5>
                       <ul class='grid gap-2 sm:grid-cols-2'>
                         {year.subjects.map((subject) => (
@@ -46,7 +48,7 @@ const countsLabel = ({ resumen, parcial, final }: ResourceCounts) =>
                             >
                               <span class='font-medium text-zinc-200'>{subject.title}</span>
                               <span class='text-xs text-zinc-500'>
-                                {countsLabel(subject.resourceCounts)}
+                                {countsLabel(subject.resourceCounts, year.year)}
                               </span>
                             </a>
                           </li>

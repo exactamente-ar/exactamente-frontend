@@ -1,3 +1,4 @@
+import { INGRESO_LABEL, INGRESO_YEAR } from '@/shared/utils/ingreso';
 import { memo } from 'react';
 import IconOpenBook from '@/shared/components/icons/react/IconOpenBook';
 import IconUniversity from '@/shared/components/icons/react/IconUniversity';
@@ -148,7 +149,7 @@ function Card({
                 ·
               </span>
             )}
-            {displayQuadmester && (
+            {displayYear !== INGRESO_YEAR && displayQuadmester && (
               <>
                 <span>{displayQuadmester}º Cuatrimestre</span>
                 <span aria-hidden='true' className='text-zinc-600'>
@@ -156,7 +157,7 @@ function Card({
                 </span>
               </>
             )}
-            <span>{displayYear}º Año</span>
+            <span>{displayYear === INGRESO_YEAR ? INGRESO_LABEL : `${displayYear}º Año`}</span>
           </div>
         </div>
       </div>
@@ -187,15 +188,17 @@ function Card({
               activeClass='bg-gradient-to-br from-blue-500/50 to-blue-600/10 border border-blue-500/40 hover:border-blue-400/60 text-blue-200 hover:text-blue-100'
               activeIconClass='fill-blue-200'
             />
-            <ResourceButton
-              resourceUrl={`./${id}/finales${resourceSuffix}`}
-              uploadUrl={`${uploadBase}&type=final`}
-              count={resourceCounts.final}
-              label='Finales'
-              Icon={IconUniversity}
-              activeClass='bg-gradient-to-br from-purple-500/50 to-purple-600/10 border border-purple-500/40 hover:border-purple-400/60 text-purple-200 hover:text-purple-100'
-              activeIconClass='fill-purple-200'
-            />
+            {displayYear !== INGRESO_YEAR && (
+              <ResourceButton
+                resourceUrl={`./${id}/finales${resourceSuffix}`}
+                uploadUrl={`${uploadBase}&type=final`}
+                count={resourceCounts.final}
+                label='Finales'
+                Icon={IconUniversity}
+                activeClass='bg-gradient-to-br from-purple-500/50 to-purple-600/10 border border-purple-500/40 hover:border-purple-400/60 text-purple-200 hover:text-purple-100'
+                activeIconClass='fill-purple-200'
+              />
+            )}
             {/* 
             <ContainerLink
               url={urlMoodle}

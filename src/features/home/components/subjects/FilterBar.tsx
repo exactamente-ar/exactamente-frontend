@@ -38,7 +38,7 @@ const PLAN_NEEDS_CAREER = 'Primero seleccioná una carrera';
 
 function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    // On phones the label goes on top, so a row of six year chips fits at 360px.
+    // On phones the label goes on top, so long career names get the full width.
     <div className='flex max-w-full min-w-0 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-2.5'>
       <span className='text-sm whitespace-nowrap text-zinc-400'>{label}</span>
       <div className='min-w-0'>{children}</div>
@@ -46,49 +46,16 @@ function FilterGroup({ label, children }: { label: string; children: React.React
   );
 }
 
-const PillToggleGroup = React.memo(function PillToggleGroup({
-  label,
-  options,
-  value,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  options: { label: string; value: number }[];
-  value: number;
-  disabled: boolean;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <FilterGroup label={label}>
-      <div className='flex flex-wrap gap-1 sm:gap-1.5'>
-        {options.map((opt) => {
-          const active = value === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type='button'
-              aria-pressed={active}
-              disabled={disabled || undefined}
-              onClick={() => onChange(opt.value)}
-              className={`min-h-11 min-w-11 cursor-pointer rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-40 md:min-h-9 md:min-w-10 ${
-                active
-                  ? 'border-zinc-600 bg-zinc-700 text-white'
-                  : 'border-zinc-600 bg-transparent text-zinc-400 hover:border-zinc-500 hover:text-zinc-300'
-              }`}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
-    </FilterGroup>
-  );
-});
-
 // "No career" and "every plan" are choices too, listed first.
 const ALL_CAREERS_OPTION = { id: '', label: 'Todas' };
 const ALL_PLANS_OPTION = { id: ALL_PLANS, label: 'Todos' };
+
+// The select works with string ids; "" stands for every year (`null`).
+const toYearId = (year: number | null) => (year === null ? '' : String(year));
+const QUADMESTER_OPTIONS = QUADMESTERS_FILTER.map((q) => ({
+  id: String(q.value),
+  label: q.label,
+}));
 
 const SEARCH_LABEL = 'Buscá parciales, apuntes y resúmenes de tu materia';
 
@@ -121,6 +88,11 @@ const FilterBar: React.FC<PropsFilterBar> = ({
     [applied.careerId, options.plans],
   );
 
+  const yearOptions = useMemo(
+    () => options.years.map((y) => ({ id: toYearId(y.value), label: y.label })),
+    [options.years],
+  );
+
   const searchRef = useRef<HTMLInputElement>(null);
   useSlashToFocus(searchRef);
 
@@ -134,9 +106,12 @@ const FilterBar: React.FC<PropsFilterBar> = ({
     [commitFilter],
   );
   const handlePlanChange = useCallback((id: string) => commitFilter('planId', id), [commitFilter]);
-  const handleYearChange = useCallback((v: number) => commitFilter('year', v), [commitFilter]);
+  const handleYearChange = useCallback(
+    (id: string) => commitFilter('year', id === '' ? null : Number(id)),
+    [commitFilter],
+  );
   const handleQuadmesterChange = useCallback(
-    (v: number) => commitFilter('quadmester', v),
+    (id: string) => commitFilter('quadmester', Number(id)),
     [commitFilter],
   );
 
@@ -192,6 +167,7 @@ const FilterBar: React.FC<PropsFilterBar> = ({
         <FilterGroup label='Plan'>
           <FilterCombobox
             variant='pill'
+            compact
             options={planOptions}
             value={applied.careerId ? applied.planId : ALL_PLANS}
             onChange={handlePlanChange}
@@ -203,21 +179,31 @@ const FilterBar: React.FC<PropsFilterBar> = ({
           />
         </FilterGroup>
 
-        <PillToggleGroup
-          label='Año'
-          options={options.years}
-          value={applied.year}
-          disabled={filtersDisabled}
-          onChange={handleYearChange}
-        />
+        <FilterGroup label='Año'>
+          <FilterCombobox
+            variant='pill'
+            compact
+            options={yearOptions}
+            value={toYearId(applied.year)}
+            onChange={handleYearChange}
+            placeholder='Seleccionar año'
+            label='Año'
+            disabled={filtersDisabled}
+          />
+        </FilterGroup>
 
-        <PillToggleGroup
-          label='Cuatrimestre'
-          options={QUADMESTERS_FILTER}
-          value={applied.quadmester}
-          disabled={filtersDisabled}
-          onChange={handleQuadmesterChange}
-        />
+        <FilterGroup label='Cuatrimestre'>
+          <FilterCombobox
+            variant='pill'
+            compact
+            options={QUADMESTER_OPTIONS}
+            value={String(applied.quadmester)}
+            onChange={handleQuadmesterChange}
+            placeholder='Seleccionar cuatrimestre'
+            label='Cuatrimestre'
+            disabled={filtersDisabled}
+          />
+        </FilterGroup>
       </div>
 
       {scopeError && (
