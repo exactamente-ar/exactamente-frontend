@@ -145,3 +145,50 @@ describe('UploadSection — facultad y carrera iniciales', () => {
     await waitFor(() => expect(plan).toBeDisabled());
   });
 });
+
+describe('UploadSection — ingreso', () => {
+  const subjectOfYear = (year: number) => ({
+    id: 's1',
+    title: 'Matemática',
+    shortName: 'MAT',
+    description: '',
+    url: '/s1',
+    urlMoodle: '',
+    urlPrograma: '',
+    correlatives: [],
+    required: [],
+    quadmester: null,
+    year,
+    careers: [
+      {
+        careerId: 'sistemas',
+        careerName: 'Ingeniería de Sistemas',
+        facultyId: 'exactas',
+        facultyName: 'Exactas',
+        universityName: 'UNICEN',
+        planId: 'sistemas-2024',
+        year,
+        quadmester: null,
+      },
+    ],
+    resourceCounts: { resumen: 0, parcial: 0, final: 0 },
+  });
+  const LINK = '?facultyId=exactas&careerId=sistemas&planId=sistemas-2024&subjectId=s1&type=final';
+
+  it('offers only summaries and midterms, even if the link asked for a final', async () => {
+    vi.mocked(getSubjects).mockResolvedValue({ data: [subjectOfYear(0)], error: null });
+    openUpload(LINK);
+
+    await waitFor(() => expect(screen.queryByRole('radio', { name: 'Final' })).toBeNull());
+    expect(screen.getByRole('radio', { name: 'Parcial' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Resumen' })).toBeChecked();
+  });
+
+  it('keeps finals for every other subject', async () => {
+    vi.mocked(getSubjects).mockResolvedValue({ data: [subjectOfYear(1)], error: null });
+    openUpload(LINK);
+
+    await waitFor(() => expect(screen.getAllByRole('combobox')[3]).toHaveTextContent('Matemática'));
+    expect(screen.getByRole('radio', { name: 'Final' })).toBeChecked();
+  });
+});

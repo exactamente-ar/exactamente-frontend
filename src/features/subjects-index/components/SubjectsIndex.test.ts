@@ -62,6 +62,8 @@ describe('SubjectsIndex.astro', () => {
 
     expect(html).toContain('Ingreso');
     expect(html).not.toContain('0.º año');
+    expect(html).toContain('2 parciales');
+    expect(html).not.toContain('final');
   });
 
   it('enlaza cada materia con un link plano y absoluto a sus resúmenes', async () => {

@@ -1,3 +1,4 @@
+import { INGRESO_YEAR } from '@/shared/utils/ingreso';
 import { useEffect, useRef, useState } from 'react';
 import { getCareerPlans, getCareers, getFaculties, getSubjects } from '@/shared/services/api';
 import { DEFAULT_PLAN_YEAR } from '@/features/home/constants/filter';
@@ -5,6 +6,7 @@ import { splitFacultyName } from '@/features/home/utils/facultyName';
 import type { Subject } from '@/features/home/types/subjects';
 
 type Option = { value: string; label: string };
+type SubjectOption = Option & { isIngreso: boolean };
 
 export type UploadCatalogParams = {
   universityId: string;
@@ -37,7 +39,7 @@ export function useUploadCatalog({
   const [careers, setCareers] = useState<Option[]>([]);
   const [plans, setPlans] = useState<Option[]>([]);
   const [allSubjects, setAllSubjects] = useState<Subject[]>([]);
-  const [subjects, setSubjects] = useState<Option[]>([]);
+  const [subjects, setSubjects] = useState<SubjectOption[]>([]);
 
   // Los valores que se leen al resolver los planes no tienen que disparar otra carga.
   const planIdRef = useRef(planId);
@@ -119,7 +121,7 @@ export function useUploadCatalog({
     setSubjects(
       allSubjects
         .filter((s) => s.careers.some((c) => c.planId === planId))
-        .map((s) => ({ value: s.id, label: s.title })),
+        .map((s) => ({ value: s.id, label: s.title, isIngreso: s.year === INGRESO_YEAR })),
     );
   }, [planId, allSubjects]);
 
