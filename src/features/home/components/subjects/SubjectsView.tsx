@@ -138,6 +138,7 @@ function SubjectsView() {
         onClearAll={filterState.clearAll}
       />
       <ListOfSubjects
+        activePlanId={planId}
         subjects={filteredSubjects}
         onClearAll={filterState.clearAll}
         hasMore={hasMore}

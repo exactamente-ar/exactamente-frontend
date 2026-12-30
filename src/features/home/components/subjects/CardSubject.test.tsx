@@ -15,7 +15,7 @@ const career = (overrides: Partial<SubjectCareer> = {}): SubjectCareer => ({
   ...overrides,
 });
 
-function renderCard(careers: SubjectCareer[], activeCareerId: string) {
+function renderCard(careers: SubjectCareer[], activeCareerId: string, activePlanId?: string) {
   render(
     <CardSubject
       id='s1'
@@ -26,6 +26,8 @@ function renderCard(careers: SubjectCareer[], activeCareerId: string) {
       year={1}
       careers={careers}
       activeCareerId={activeCareerId}
+      activePlanId={activePlanId}
+      planYears={{ 'sistemas-2011': 2011, 'sistemas-2024': 2023 }}
       resourceCounts={{ resumen: 0, parcial: 0, final: 0 }}
       homeQuery=''
     />,
@@ -111,5 +113,24 @@ describe('CardSubject — resource types', () => {
     renderCard([career()], '');
 
     expect(screen.getByText('Finales')).toBeTruthy();
+  });
+});
+
+describe('CardSubject — plan elegido', () => {
+  // A subject shared by two plans of a career has one entry per plan.
+  const bothPlans = [career({ planId: 'sistemas-2011' }), career()];
+
+  it('shows the selected plan, not the first one of the career', () => {
+    const params = renderCard(bothPlans, 'sistemas', 'sistemas-2024');
+
+    expect(screen.getByText(/Plan 2023/)).toBeInTheDocument();
+    expect(screen.queryByText(/Plan 2011/)).not.toBeInTheDocument();
+    expect(params.get('planId')).toBe('sistemas-2024');
+  });
+
+  it('falls back to the career when the selected plan does not include the subject', () => {
+    const params = renderCard(bothPlans, 'sistemas', 'all');
+
+    expect(params.get('planId')).toBe('sistemas-2011');
   });
 });

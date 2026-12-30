@@ -16,6 +16,8 @@ type Props = {
   year: number;
   careers: SubjectCareer[];
   activeCareerId: string;
+  /** Selected plan; it decides which entry of the active career is shown. */
+  activePlanId?: string;
   /** Plan year by plan id. Without it the plan label is hidden. */
   planYears?: Record<string, number>;
   resourceCounts: ResourceCounts;
@@ -98,11 +100,15 @@ function Card({
   year,
   careers,
   activeCareerId,
+  activePlanId,
   resourceCounts,
   homeQuery,
   planYears = {},
 }: Props) {
-  const primaryCareer = careers.find((c) => c.careerId === activeCareerId) ?? careers[0];
+  // A career has one entry per plan that includes the subject.
+  const careerEntries = careers.filter((c) => c.careerId === activeCareerId);
+  const primaryCareer =
+    careerEntries.find((c) => c.planId === activePlanId) ?? careerEntries[0] ?? careers[0];
   const displayYear = primaryCareer?.year ?? year;
   const displayQuadmester = primaryCareer?.quadmester ?? quadmester;
   const planYear = primaryCareer ? planYears[primaryCareer.planId] : undefined;
