@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/exactamente-ar/exactamente-frontend/compare/v1.3.0...v1.3.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **home:** show the selected plan on subject cards ([#152](https://github.com/exactamente-ar/exactamente-frontend/issues/152)) ([5432a38](https://github.com/exactamente-ar/exactamente-frontend/commit/5432a38ef6cdc9bc7fd907bc442c690461278376))
+
 ## [1.3.0](https://github.com/exactamente-ar/exactamente-frontend/compare/v1.2.0...v1.3.0) (2026-12-30)
 
 
